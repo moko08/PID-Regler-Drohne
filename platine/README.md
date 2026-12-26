@@ -6,12 +6,15 @@
 |---|---|
 | [`Schaltplan.pdf`](Schaltplan.pdf) | Schaltplan, 3 Seiten |
 | [`Bestueckungsplan.pdf`](Bestueckungsplan.pdf) | Lage aller Teile oben und unten, Maßstab 2:1 |
+| [`Bestueckung_interaktiv.html`](Bestueckung_interaktiv.html) | Bestückungsliste mit Platinenansicht zum Abhaken. Herunterladen und im Browser öffnen |
 | `PID-Regler-Drohne.sch`, `.brd`, `.lbr` | Schaltplan, Platine und Bibliothek im EAGLE-Format (Export aus Fusion) |
 | [`../mechanik/Leiterplatte.step.zip`](../mechanik/Leiterplatte.step.zip) | 3D-Modell der bestückten Platine |
 
 Bestellen: [Fertigung](../fertigung/README.md)
 
 ## Löten
+
+Beim Löten hilft [`Bestueckung_interaktiv.html`](Bestueckung_interaktiv.html): Zeile antippen, dann ist die Lage auf der Platine markiert. Die Häkchen bleiben nur im eigenen Browser gespeichert. J3, J4 (Sensoren) und J6 (Summer) stehen in der Liste, sind aber optional.
 
 1. Zuerst USB-Buchse J1 und U4, dann den ESP32 (Pin 1 = Punkt unten rechts), dann den Rest der Oberseite, danach die Unterseite. Das Mittelpad des ESP32 darf ungelötet bleiben, Masse liegt auch auf den Randpins 1 und 40.
 2. Der Strich bei LEDs und Dioden ist die Kathode. Bei U1, U2, U4 und U5 markiert der Punkt Pin 1. Die Werte stehen auf der Unterseite. Achtung: Q5 oben ist der AO3401 (P-Kanal), alle anderen Q sind AO3400.

@@ -1,0 +1,47 @@
+﻿Bezeichner;Anzahl;Wert;Gehaeuse;Hinweis
+U1;1;ESP32-S3-WROOM-1U;Modul;Version 1U: braucht eine Antenne zum Anstecken
+U2;1;ME6211C33;SOT23-5;3,3-V-Regler 500 mA
+U3;1;GY-521;Modul;Lagesensor MPU-6050, Stiftreihe rechts, VCC hinten
+U4;1;USBLC6-2SC6;SOT23-6;ESD-Schutz USB
+U5;1;TP4056;SOIC8-EP;Akkulader, 0,6 A
+Q1 Q2 Q3 Q4 Q6 Q7;6;AO3400A;SOT23;N-MOSFET: Motoren und Positionslichter
+Q5;1;AO3401A;SOT23;P-MOSFET: Umschaltung USB/Akku
+D1 D2 D3 D4;4;SS14;SMA;Freilaufdioden Motoren
+D5;1;SS34;SMA;Diode USB
+C1 C2 C3 C4 C13 C15;6;100nF;C0805;
+C5 C6 C7 C8 C9 C10 C11 C12;8;10uF;C0805;
+C14;1;1uF;C0805;
+C16;1;220uF 16V;Elko D6;Polung beachten
+C17;1;100uF 16V;Elko D5;Polung beachten
+R1 R2 R3 R4 R7 R9 R10 R11 R24 R25;10;10k;R0805;
+R5 R6;2;5.1k;R0805;USB-C
+R8 R12 R13;3;100k;R0805;
+R14 R20 R23;3;100R;R0805;
+R15;1;470R;R0805;
+R16 R21 R22;3;220R;R0805;
+R17;1;2k;R0805;Ladestrom
+R18 R19;2;1k;R0805;
+LED1;1;blau;LED0805;Verbindung
+LED2 LED4 LED7 LED8;4;rot;LED0805;Fehler, laedt, Positionslicht hinten
+LED3 LED5;2;gruen;LED0805;bereit, voll geladen
+LED6 LED9;2;weiss;LED0805;Positionslicht vorne
+J1;1;USB-C-Buchse 16-polig;USB4105;GCT USB4105
+SW1;1;MSK-22D18G2;bedrahtet;Ein/Aus
+SW2 SW3;2;TS1088;SMD 3,9 x 3,0 mm;Taster BOOT und RESET
+M1 M2 M3 M4;4;Motor 720;Loetaugen;2 im Uhrzeigersinn (M2, M4), 2 dagegen (M1, M3)
+J2;1;Akku 1S LiPo;Loetaugen;mit Kabel und Stecker
+J6;1;Piezo-Summer passiv;Loetaugen;optional: piepst bei leerem Akku
+J3;1;VL53L1X;Loetaugen;optional, nutzt die Firmware noch nicht
+J4;1;PMW3901;Loetaugen;optional, nutzt die Firmware noch nicht
+J5;1;freie Pins;Loetaugen;nicht bestuecken
+TP1 TP2;2;Testpunkte;;nicht bestuecken
+;4;Propeller 55 mm;;2 Typ A (im Uhrzeigersinn), 2 Typ B
+;1;Antenne 2,4 GHz mit IPEX/U.FL-Stecker;;ohne sie kaum WLAN
+;8;Magnet rund 5 x 2 mm;;je 1 in jeden Motorhalter und in jeden Becher
+;1;Stahlkugel 4 mm;;nur Lagerung A: wird in den Stabkopf geklebt
+;1;Stab 10 mm;;fuer beide Lagerungen
+;4;Skate-Lager 608 (am besten 608-2RS);8 x 22 x 7 mm;nur Lagerung B: Fett auswaschen, 1 Tropfen Oel
+;4;Einschmelzgewinde M2;3,2 x 4 mm;nur Lagerung B
+;4;Schraube M2 x 8;;nur Lagerung B
+;1;Einschmelzgewinde M3;5 x 5 mm;nur Lagerung B
+;1;Schraube M3 x 10;;nur Lagerung B: klemmt den Stab

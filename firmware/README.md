@@ -1,0 +1,63 @@
+# Firmware
+
+Programm für den ESP32-S3, geschrieben für PlatformIO in VS Code.
+
+## Vorher einstellen
+1. In `include/` die Datei `wlan_privat.beispiel.h` kopieren und in `wlan_privat.h` umbenennen. Dort den Namen und das Passwort für das WLAN der Drohne eintragen. git lädt diese Datei nicht hoch.
+2. In `include/konfig.h` die Lagerung wählen: `LAGERUNG_KUGEL` oder `LAGERUNG_GIMBAL`.
+
+Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Passwort. Beim Bauen kommt dazu eine Warnung.
+
+## Aufspielen
+1. In VS Code: PlatformIO > Open Project > diesen Ordner `firmware` wählen.
+2. Propeller abnehmen, Drohne per USB-C anstecken, Schalter auf EIN.
+3. Nur beim ersten Mal: BOOT gedrückt halten, kurz RESET drücken, BOOT loslassen.
+4. In VS Code unten auf den Pfeil (Upload) klicken. Danach einmal RESET drücken.
+
+Über „Serial Monitor“ kommt alle 2 Sekunden eine Zeile mit Sensor, Winkel, Akku und was zum Starten noch fehlt.
+
+## Verbinden
+- Mit dem WLAN der Drohne verbinden. Es heißt wie in `wlan_privat.h` eingetragen, dahinter stehen 4 Zeichen der Chip-Nummer.
+- Im Browser `http://192.168.4.1` öffnen. Am Handy kommt von selbst die Seite mit den Joysticks.
+- Meldet das Handy „kein Internet“: trotzdem verbunden bleiben. Lädt die Seite nicht, mobile Daten kurz ausschalten.
+
+## Erster Test, ohne Propeller
+1. Am Laptop unten links „Erster Test“ aufklappen.
+2. Drohne kippen: rechte Seite runter = Rollen positiv, Nase hoch = Nicken positiv. Vorne ist die USB-Seite. Stimmt das nicht, `SENSOR_DREHUNG` in `include/konfig.h` ändern.
+3. Akku anstecken und jeden Motor einzeln testen: richtiger Platz, richtige Drehrichtung. Dreht er falsch herum, die zwei Litzen tauschen.
+4. Drohne auf eine ebene Fläche stellen, „Nullpunkt merken“.
+5. Erst dann Propeller drauf und auf den Prüfstand. Bei der Kugel mit eingeschobener Gabel **und** Riegel.
+
+## Prüfstand
+- START geht erst, wenn die Drohne eine halbe Sekunde ruhig war und der Akku über 3,5 V hat.
+- Oben rechts lässt sich die Seite auf „Dunkel“ stellen. Der Browser merkt sich das.
+- Alle Reglerwerte gelten sofort. „Speichern“ behält sie nach dem Ausschalten.
+- Eingestellt sind 75 % vom Schwebegas. Darüber geht das Gas nie, auch nicht bei wildem Schwingen. So bleibt die Drohne auch bei der Kugel in jeder Schräglage sitzen.
+- Die Grenze lässt sich auf 80 oder 90 % stellen. Mit 90 % hebt sie bei der Kugel aber ab etwa 26° ab und reibt an Gabel und Riegel.
+- Das Schwebegas ist zuerst nur geschätzt (45 %). Nach dem ersten ruhigen Schweben „Schwebegas merken“ drücken.
+- Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, Sensorfehler.
+
+## Fliegen
+- Am Laptop auf „Fliegen“ stellen, dann am Handy START. Gas muss unten sein.
+- Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas.
+- Reißt die Verbindung ab, bleibt sie waagrecht und sinkt. Spätestens nach 5 Sekunden sind die Motoren aus.
+- STOPP schaltet sofort alles ab, sie fällt dann herunter.
+- Zum Fliegen gelten eigene Werte. „Werte vom Prüfstand nehmen“ übernimmt die eingestellten.
+
+## Lampen
+- Blau: blinkt = wartet auf Verbindung, an = verbunden
+- Rot: an = Sensorfehler, blinkt = Akku leer (der Summer piepst dann auch)
+- Grün: bereit oder Motoren an
+- Positionslichter: an in der Betriebsart Fliegen
+
+## Dateien
+- `include/konfig.h`: Pins, Lagerung, Startwerte
+- `include/wlan.h`: Platzhalter für das WLAN, eigene Daten in `include/wlan_privat.h`
+- `include/regler.h`: Winkel- und Drehratenregler
+- `include/drohne.h`: Betriebsarten und Schutz
+- `include/sensor.h`: Lagesensor GY-521
+- `include/status.h`: was die Drohne an Laptop und Handy meldet
+- `src/main.cpp`: WLAN, Webserver, Motoren, Akku, Lampen und Summer
+- `seiten/`: Laptop- und Handy-Seite
+
+Höhensensor (J3) und Flow-Sensor (J4) nutzt diese Firmware noch nicht.

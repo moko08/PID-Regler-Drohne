@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Drohne</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f1f2f4; --surface:#ffffff; --line:#dcdee2; --grid:#eceef0;
+  --ink:#191919; --ink2:#5d6167; --ink3:#8b9097;
+  --p:#257de0; --i:#f47230; --d:#00b894;
+  --good:#0aac23; --stop:#c62f30; --warn:#c62f30; --akzent:#191919; --auf:#ffffff;
+  --feld:#ffffff; --spur:#e3e5e8; --ring:#b9bec5; --aus:#c5c9ce; --null:#c3c7cc; --balken:#6f757d;
+}
+:root[data-farbe=dunkel]{
+  color-scheme:dark;
+  --page:#121417; --surface:#1b1e22; --line:#363b42; --grid:#272b30;
+  --ink:#eceef0; --ink2:#a7adb5; --ink3:#868d96;
+  --p:#4a95ea; --i:#e8692c; --d:#12a886;
+  --stop:#cf3a3b; --warn:#ff8078; --akzent:#e8eaed; --auf:#16181b;
+  --feld:#23272c; --spur:#363b42; --ring:#6b727b; --aus:#6b727b; --null:#525962; --balken:#8f969f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+header{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0;font-weight:650}
+.modus{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.modus button{border:0;background:var(--surface);padding:7px 18px}
+.modus button[aria-pressed=true]{background:var(--akzent);color:var(--auf)}
+.klein button{padding:3px 12px;font-size:13.5px}
+.status{margin-left:auto;display:flex;gap:20px;color:var(--ink2);font-size:14px}
+.status b{color:var(--ink);font-weight:600}
+.status i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:6px}
+.ss{display:flex;gap:10px} #mh{color:var(--warn);font-weight:600;font-size:14px} #mh.ruhig{color:var(--ink2);font-weight:400}
+.start{border:0;background:var(--akzent);color:var(--auf);font-weight:650;border-radius:8px;padding:10px 24px} .start:disabled{opacity:.28;cursor:default}
+.stop{border:0;background:var(--stop);color:#fff;font-weight:650;border-radius:8px;padding:10px 24px}
+main{display:grid;grid-template-columns:372px minmax(0,1fr);gap:18px;padding:18px 24px 24px;max-width:1500px;margin:auto}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:15px 17px}
+.links{display:grid;gap:14px;align-content:start}
+.rechts{display:grid;gap:14px;align-content:start;min-width:0}
+h2{font-size:15px;margin:0 0 3px;font-weight:650}
+.hin{color:var(--ink2);font-size:13px;margin:0 0 10px}
+.zeile{display:grid;grid-template-columns:38px 30px minmax(0,1fr) 74px;align-items:center;gap:10px;padding:6px 0}
+.zeile .n{display:flex;align-items:center;gap:6px;font-weight:650}
+.zeile .n::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.zeile input[type=number]{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:right;background:var(--feld)}
+.zeile.aus .n,.zeile.aus input{opacity:.4}
+input[type=range]{appearance:none;width:100%;height:6px;border-radius:3px;margin:0;cursor:pointer;background:linear-gradient(90deg,var(--c,var(--akzent)) var(--v,50%),var(--spur) var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:var(--c,var(--akzent));border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ring)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--c,var(--akzent));border:2px solid var(--surface)}
+input[data-s]{background:linear-gradient(90deg,var(--spur) var(--a,50%),var(--akzent) var(--a,50%) var(--b,50%),var(--spur) var(--b,50%))}
+.sw{display:grid;grid-template-columns:52px minmax(0,1fr) 42px;gap:12px;align-items:center;padding:6px 0} .sw b{text-align:right;font-weight:600}
+.schalter{appearance:none;width:36px;height:20px;border-radius:10px;background:var(--aus);position:relative;margin:0;cursor:pointer}
+.schalter::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .12s}
+.schalter:checked{background:var(--akzent)} .schalter:checked::after{left:18px;background:var(--auf)}
+.paar{display:flex;gap:8px;margin-top:9px}
+.paar button,.achse button{flex:1;border:1px solid var(--line);background:var(--feld);border-radius:7px;padding:7px 8px}
+.paar button.voll{background:var(--akzent);color:var(--auf);border-color:var(--akzent)}
+.achse{display:flex;gap:8px} .achse button[aria-pressed=true]{border-color:var(--akzent);box-shadow:inset 0 0 0 1px var(--akzent);font-weight:650}
+.gas{position:relative;margin:30px 0 32px}
+.gas input{display:block}
+.gas .g{position:absolute;top:-8px;height:22px;width:2px;background:var(--stop)}
+.gas span{position:absolute;font-size:13px;color:var(--ink2);white-space:nowrap}
+.kz{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kz section{padding:12px 16px}
+.kz .w{font-size:25px;font-weight:600;line-height:1.2} .kz .t{color:var(--ink2);font-size:13px}
+.kopf{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap}
+.leg{display:flex;gap:16px;font-size:13px;color:var(--ink2)}
+.leg span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px solid var(--c);vertical-align:middle;margin-right:6px}
+.leg .str::before{border-top-style:dashed}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-size:12.5px;fill:var(--ink2)} svg .dl{fill:var(--ink);font-weight:600}
+.unten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
+.mot{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;margin:19px 0;font-size:14px}
+.mot div{height:12px;background:var(--grid);border-radius:4px} .mot div b{display:block;height:100%;background:var(--balken);border-radius:4px}
+.mot em{font-style:normal;text-align:right}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;padding:6px 9px;border-radius:6px;display:none;white-space:pre;z-index:5}
+body.flug .ps,body:not(.flug) .fl,body.flug #start{display:none}
+body.weg main{opacity:.45;pointer-events:none} body.weg .status i{background:var(--stop)}
+button:disabled{opacity:.4;cursor:default}
+.fl .w{font-size:25px;font-weight:600} .fl .hin b{color:var(--ink)}
+.feldz{display:grid;grid-template-columns:1fr 74px;align-items:center;gap:10px;margin-top:12px;font-size:14px} .feldz input{border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:right;background:var(--feld);width:100%}
+summary{cursor:pointer;font-weight:650} .vier{display:grid;grid-template-columns:1fr 1fr;gap:8px} .vier button{border:1px solid var(--line);background:var(--feld);border-radius:7px;padding:9px 6px}
+@media(max-width:1400px){header{gap:14px}.status{gap:14px}}
+@media(max-width:1000px){main{grid-template-columns:290px minmax(0,1fr);gap:14px;padding:14px 16px 20px}.unten{grid-template-columns:minmax(0,1fr)}.kz{grid-template-columns:1fr 1fr}.status{margin-left:0;flex-wrap:wrap}.links .zeile{grid-template-columns:36px 28px minmax(0,1fr) 66px;gap:7px}header{gap:12px 18px;padding:12px 16px}}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}.rechts{order:-1}.paar{flex-wrap:wrap}.paar button{min-width:128px;min-height:44px}input[type=number]{font-size:16px}.ss{width:100%}.ss button{flex:1}}
+</style>
+<script>try{if(localStorage.getItem("farbe")==="dunkel")document.documentElement.dataset.farbe="dunkel"}catch{}</script>
+</head>
+<body>
+<header>
+  <h1 id="name">Drohne</h1>
+  <div class="modus" role="group" aria-label="Betriebsart"><button id="mP" aria-pressed="true">Prüfstand</button><button id="mF" aria-pressed="false">Fliegen</button></div>
+  <span id="mh" role="status"></span>
+  <div class="status"><span><i></i><b id="vb">Keine Verbindung</b></span><span>Akku <b id="akku">–</b></span><span>Motoren <b id="mot">–</b></span></div>
+  <div class="modus klein" role="group" aria-label="Farben"><button data-f="hell" aria-pressed="true">Hell</button><button data-f="dunkel" aria-pressed="false">Dunkel</button></div>
+  <div class="ss"><button class="start" id="start" disabled>START</button><button class="stop" id="stop" title="Geht auch mit der Taste Esc">STOPP</button></div>
+</header>
+<main>
+  <div class="links">
+    <section class="ps">
+      <h2>Soll-Winkel</h2><p class="hin">diesen Winkel soll die Drohne halten</p>
+      <div class="sw"><span>Rollen</span><input type="range" min="-20" max="20" step="1" value="0" data-s="R" aria-label="Soll-Winkel Rollen"><b data-w="R"></b></div>
+      <div class="sw"><span>Nicken</span><input type="range" min="-20" max="20" step="1" value="0" data-s="N" aria-label="Soll-Winkel Nicken"><b data-w="N"></b></div>
+      <div class="paar"><button id="waag">Waagrecht</button></div>
+    </section>
+    <section class="ps">
+      <h2>Winkelregler</h2><p class="hin">außen: Winkelfehler → Soll-Drehrate</p>
+      <div id="rA"></div>
+    </section>
+    <section class="ps">
+      <h2>Drehratenregler</h2><p class="hin">innen: Drehratenfehler → Motoren</p>
+      <div id="rR"></div>
+      <div class="paar"><button id="reset">Alles auf 0</button><button class="voll" id="save">Speichern</button></div>
+      <p class="hin" style="margin:9px 0 0">Gilt nur am Prüfstand. Zum Fliegen nimmt die Drohne eigene Werte.</p>
+    </section>
+    <section class="ps">
+      <h2>Gas</h2><p class="hin" style="margin:0">in % vom Schwebegas</p>
+      <div class="gas"><input type="range" id="gas" min="0" max="100" value="70" aria-label="Gas"><div class="g" id="gg"></div><span id="gt" style="top:-27px"></span><span id="gl" style="top:16px"></span></div>
+      <div class="hin" style="margin:10px 0 4px">Grenze</div><div class="paar" style="margin-top:0"><button data-g="75">75 %</button><button data-g="80">80 %</button><button data-g="90">90 %</button></div>
+      <label class="feldz">Schwebegas in % Motorgas<input type="number" id="schwebe" min="10" max="90" step="0.5"></label>
+      <p class="hin" id="gem" style="margin:6px 0 0"></p>
+      <div class="paar"><button id="merk">Schwebegas merken</button></div>
+    </section>
+    <section class="fl">
+      <h2>Fliegen</h2>
+      <p class="hin" style="margin:0">Die Joysticks am Handy sind frei. Dort auf START drücken. Handy-Seite: <b>192.168.4.1</b></p>
+    </section>
+    <section class="fl">
+      <h2>Schwebegas</h2><p class="hin">Ein paar Sekunden ruhig schweben, dann merken. Am Prüfstand zählt die Gasgrenze davon.</p>
+      <div class="w" id="gem2">–</div>
+      <div class="paar"><button class="voll" id="merk2">Schwebegas merken</button></div>
+    </section>
+    <section class="fl">
+      <h2>Reglerwerte fürs Fliegen</h2><p class="hin" id="fw"></p>
+      <div class="paar"><button id="fu" class="nuraus">Werte vom Prüfstand nehmen</button><button id="fs" class="nuraus">Startwerte</button></div>
+    </section>
+    <section>
+      <details><summary>Erster Test</summary>
+        <p class="hin" style="margin:10px 0"><b>Propeller abnehmen.</b> Jeder Knopf lässt einen Motor 1 Sekunde langsam laufen. Der Pfeil zeigt die richtige Drehrichtung von oben.</p>
+        <div class="vier"><button data-m="0" class="nuraus">vorne links ↻</button><button data-m="1" class="nuraus">vorne rechts ↺</button><button data-m="2" class="nuraus">hinten links ↺</button><button data-m="3" class="nuraus">hinten rechts ↻</button></div>
+        <p class="hin" style="margin:14px 0 4px">Drohne in die Hand nehmen: rechte Seite runter → Rollen wird positiv. Nase hoch → Nicken wird positiv.</p>
+        <p style="margin:0">Rollen <b data-i="R">–</b> · Nicken <b data-i="N">–</b></p>
+        <p class="hin" style="margin:14px 0 0">Auf eine ebene Fläche stellen und den Nullpunkt merken.</p>
+        <div class="paar"><button id="null" class="nuraus">Nullpunkt merken</button></div>
+      </details>
+    </section>
+  </div>
+  <div class="rechts">
+    <div class="kz ps">
+      <section><div class="t">Winkel jetzt</div><div class="w" id="k0">–</div><div class="t" id="k0s"></div></section>
+      <section><div class="t">Anstiegszeit</div><div class="w" id="k1">–</div><div class="t">10 bis 90 %</div></section>
+      <section><div class="t">Überschwingen</div><div class="w" id="k2">–</div><div class="t">letzter Sprung</div></section>
+      <section><div class="t">Ausregelzeit</div><div class="w" id="k3">–</div><div class="t">bis ±5 %</div></section>
+    </div>
+    <section>
+      <div class="kopf"><h2>Winkel live, in Grad</h2><div class="modus klein" role="group" aria-label="Angezeigte Achse"><button aria-pressed="true" data-a="R">Rollen</button><button aria-pressed="false" data-a="N">Nicken</button></div>
+        <div class="leg" style="margin-left:auto"><span class="str" style="--c:var(--ink3)">Soll</span><span style="--c:var(--ink)">Ist</span></div></div>
+      <svg id="cW" viewBox="0 0 1000 340" role="img" aria-label="Soll- und Ist-Winkel der letzten 8 Sekunden"></svg>
+      <div class="paar" style="max-width:680px"><button class="voll ps" id="sprung">Sprung auf 10°</button><button id="stoer" class="ps">Störstoß</button><button id="halt">Anhalten</button><button id="csv">CSV speichern</button></div>
+    </section>
+    <div class="unten">
+      <section>
+        <div class="kopf"><h2>Anteile des Drehratenreglers in %</h2>
+          <div class="leg"><span style="--c:var(--p)">P</span><span style="--c:var(--i)">I</span><span style="--c:var(--d)">D</span></div></div>
+        <svg id="cU" viewBox="0 0 640 250" role="img" aria-label="P-, I- und D-Anteil über der Zeit"></svg>
+      </section>
+      <section><h2>Motoren</h2><p class="hin">Ansteuerung live, in %</p><div id="motoren"></div></section>
+    </div>
+  </div>
+</main>
+<div id="tip"></div>
+<script>
+const $=q=>document.querySelector(q),alle=q=>document.querySelectorAll(q),de=(x,n)=>(Math.abs(x)<.5/10**n?0:x).toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n,useGrouping:false});
+if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600&&location.hash!=='#laptop')location.replace('/handy');
+/* ---- Verbindung zur Drohne: Befehle als kurzer Text, Kurven 100 Mal pro Sekunde als Zahlenblock, Zustand 5 Mal pro Sekunde */
+let ws=null,D=null,letzte=0,warte={},frisch={};
+const offen=()=>ws&&ws.readyState===1,sofort=t=>{if(offen())ws.send(t)};
+const sende=(k,t)=>{frisch[k]=performance.now();warte[k]=t};                 // Schieberegler: höchstens 25 Mal pro Sekunde
+const fremd=k=>performance.now()-(frisch[k]??-1e4)>700;                      // gerade nicht selbst verstellt: Wert der Drohne anzeigen
+setInterval(()=>{if(offen())for(const k in warte)ws.send(warte[k]);warte={}},40);
+setInterval(()=>sofort('l'),200);
+setInterval(()=>{if(performance.now()-letzte>1500){netz(false);verbinde()}},700);
+function verbinde(){
+  if(ws&&ws.readyState===0&&performance.now()-letzte<4000)return;
+  if(ws){ws.onclose=ws.onmessage=null;ws.close()}
+  letzte=performance.now();ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
+  ws.onopen=()=>ws.send('kurven');ws.onclose=()=>netz(false);
+  ws.onmessage=e=>{letzte=performance.now();if(typeof e.data==='string')status(JSON.parse(e.data));else kurven(new DataView(e.data))};
+}
+function netz(da){document.body.classList.toggle('weg',!da);$('#vb').textContent=da?'Verbunden':'Keine Verbindung';if(!da){D=null;S.R.er=S.N.er=null}}
+/* ---- Bedienfelder */
+const V={wP:0,P:0,I:0,D:0},AN={wP:true,P:true,I:true,D:true},NAMEN=['wP','P','I','D'];
+let achse='R',angehalten=false,grenze=75,gasSoll=0,schwebe=45;
+const REGLER={wP:['#rA','P','var(--akzent)',100,.1,1],P:['#rR','P','var(--p)',.5,.001,3],I:['#rR','I','var(--i)',10,.01,2],D:['#rR','D','var(--d)',.02,.0001,4]};
+const fuell=r=>r.style.setProperty('--v',(r.value-r.min)/(r.max-r.min)*100+'%');
+for(const k in REGLER){const [z,n,c,b,s,st]=REGLER[k];
+  $(z).insertAdjacentHTML('beforeend',`<div class="zeile" id="z${k}" style="--c:${c}"><input type="checkbox" class="schalter" checked aria-label="${n}-Anteil ein"><span class="n">${n}</span><input type="range" min="0" max="1000" value="0" aria-label="${n}"><input type="number" min="0" max="${b}" step="${s}" value="0" aria-label="${n} Wert"></div>`);
+  const [t,,r,num]=$('#z'+k).children;
+  t.onchange=()=>{AN[k]=t.checked;frisch['an'+k]=performance.now();sofort(`anteil ${k} ${+t.checked}`);anteil(k)};
+  r.oninput=()=>{V[k]=+(b*(r.value/1000)**2).toFixed(st);num.value=V[k];fuell(r);sende(k,`wert ${k} ${V[k]}`)};   // quadratisch: unten fein, oben grob
+  num.onchange=()=>{zeige(k,Math.min(b,Math.max(0,+num.value||0)));sende(k,`wert ${k} ${V[k]}`)};
+}
+function zeige(k,v){const b=REGLER[k][3],c=$('#z'+k).children;V[k]=+(+v).toPrecision(6);if(document.activeElement!==c[3]||+c[3].value!==V[k])c[3].value=V[k];c[2].value=1000*Math.sqrt(V[k]/b);fuell(c[2])}
+function anteil(k){const z=$('#z'+k);z.children[0].checked=AN[k];z.classList.toggle('aus',!AN[k])}
+const neueAchse=()=>({soll:0,buf:[],er:null}),S={R:neueAchse(),N:neueAchse()};
+function setzeSoll(k,v){if(v===S[k].soll)return;S[k].soll=v;sende('soll'+k,`soll ${k} ${v}`);sollbild()}
+function sollbild(){for(const k of ['R','N']){const e=$(`[data-s=${k}]`),v=(S[k].soll+20)*2.5;e.value=S[k].soll;e.style.setProperty('--a',Math.min(50,v)+'%');e.style.setProperty('--b',Math.max(50,v)+'%');$(`[data-w=${k}]`).textContent=de(S[k].soll,0)+'°'}
+  $('#sprung').textContent=S[achse].soll===10?'Sprung auf 0°':'Sprung auf 10°'}
+function gasbild(){const g=$('#gas');if(gasSoll>grenze)gasSoll=grenze;g.value=gasSoll;g.style.setProperty('--v',g.value+'%');$('#gg').style.left=grenze+'%';$('#gt').textContent=`${de(gasSoll,0)} % (Motorgas ${de(gasSoll*schwebe/100,0)} %)`;
+  $('#gl').textContent=`Grenze ${grenze} %`;$('#gl').style.left=`calc(${grenze}% - 78px)`;alle('[data-g]').forEach(b=>b.classList.toggle('voll',+b.dataset.g===grenze))}
+/* ---- Zustand der Drohne */
+let altNr=null,altZ=0,meldBis=0,meldText='';
+function status(d){
+  D=d;netz(true);const flug=d.m===1,an=d.z===1||d.z===2;
+  document.title=$('#name').textContent=d.name.replaceAll('-',' ');document.body.classList.toggle('flug',flug);$('#mP').setAttribute('aria-pressed',!flug);$('#mF').setAttribute('aria-pressed',flug);
+  NAMEN.forEach((k,n)=>{if(fremd(k))zeige(k,d.w[n]);if(fremd('an'+k)&&AN[k]!==!!d.an[n]){AN[k]=!!d.an[n];anteil(k)}});
+  ['R','N'].forEach((k,n)=>{if(fremd('soll'+k)&&S[k].soll!==d.s[n])S[k].soll=d.s[n]});sollbild();
+  if(fremd('gas')){gasSoll=d.gas;grenze=d.gr}if(fremd('schwebe')){schwebe=d.sg;if(document.activeElement!==$('#schwebe'))$('#schwebe').value=+(+schwebe).toFixed(1)}gasbild();
+  $('#akku').textContent=d.u>2.5?de(d.u,2)+' V':'fehlt';$('#mot').textContent=['aus','ein','landet','Test'][d.z];
+  $('#start').disabled=an||flug||!!d.h;$('#save').disabled=!!d.fest;$('#save').textContent=d.fest?'Gespeichert':'Speichern';
+  alle('.nuraus').forEach(b=>b.disabled=an);$('#merk').disabled=$('#merk2').disabled=!(d.gem>0);
+  $('#gem').textContent=d.gem>0?`Aus dem letzten Flug: ${de(d.gem,0)} %`:'Wird beim ruhigen Schweben gemessen';$('#gem2').textContent=d.gem>0?de(d.gem,0)+' %':'–';
+  $('#fw').textContent=`Winkel P ${de(d.f[0],1)} · P ${de(d.f[1],3)} · I ${de(d.f[2],2)} · D ${de(d.f[3],4)}`;
+  if(altNr!==null&&d.nr!==altNr){meldText=d.t;meldBis=performance.now()+4000}altNr=d.nr;if(d.z&&!altZ)S.R.er=S.N.er=null;altZ=d.z;
+  const m=performance.now()<meldBis&&meldText,w=!an&&!m&&d.h;$('#mh').textContent=m||w||'';$('#mh').classList.toggle('ruhig',!!w);
+}
+/* ---- Messwerte */
+let nr=0,zeit=0,M=[0,0,0,0];
+function kurven(v){
+  let n=v.getUint32(0,true);if(n>nr+200||n<nr)for(const k in S){S[k].buf=[];S[k].er=null}
+  for(let o=4;o+34<=v.byteLength;o+=34,n++){const w=i=>v.getInt16(o+2*i,true),z=v.getUint8(o+32),t=n*.01;
+    ['R','N'].forEach((k,a)=>{const q={t,soll:w(5*a)/100,ist:w(5*a+1)/100,p:w(5*a+2)/10,i:w(5*a+3)/10,d:w(5*a+4)/10},s=S[k],vor=s.buf.at(-1);
+      if(!angehalten){s.buf.push(q);while(s.buf[0].t<t-FENSTER)s.buf.shift()}
+      if(z!==1)s.er=null;
+      else if(vor&&s.zs!==undefined&&Math.abs(q.soll-s.zs)>.4){const jung=s.er&&!s.er.zu&&t-s.er.zuletzt<.2;s.er=jung?{...s.er,s1:q.soll,zuletzt:t}:{y0:s.zs,s1:q.soll,zuletzt:t,y:[],zu:false}}
+      s.zs=q.soll;if(s.er&&!s.er.zu){for(let l=Math.min(50,n-nr);l>0;l--)s.er.y.push(q.ist);if(s.er.y.length>600)s.er.zu=true}});
+    M=[0,1,2,3].map(i=>w(10+i)/10);nr=n;if(!angehalten)zeit=t}
+  if(!angehalten||!gezeichnet)zeichne();
+}
+/* ---- Kurven */
+const FENSTER=8;let gezeichnet=false;
+function werte(a){const e=a.er;if(!e||Math.abs(e.s1-e.y0)<4||!e.y.length)return{};const A=e.s1-e.y0,q=e.y.map(y=>(y-e.y0)/A),f=q.findIndex(x=>x>=.1),g=q.findIndex(x=>x>=.9),B=Math.max(.05,.5/Math.abs(A));let l=-1;q.forEach((x,n)=>{if(Math.abs(x-1)>B)l=n});
+  return{an:f>=0&&g>=0?(g-f)/100:null,ue:Math.max(0,(Math.max(...q)-1)*100),aus:q.length-l>40?(l+1)/100:null,zu:e.zu}}
+const pfad=(z,X,Y,k)=>{let s='';for(let n=0;n<z.length;n+=2)s+=(n?'L':'M')+X(z[n].t).toFixed(1)+' '+Y(z[n][k]).toFixed(1);return s};
+function achsen(B,H,L,Re,O,U,y0,y1,st){const X=t=>L+(t-zeit+FENSTER)/FENSTER*(B-L-Re),Y=y=>O+(y1-y)/(y1-y0)*(H-O-U);let s='';
+  for(let y=Math.ceil(y0/st)*st;y<=y1;y+=st)s+=`<line x1="${L}" x2="${B-Re}" y1="${Y(y)}" y2="${Y(y)}" stroke="${y===0?'var(--null)':'var(--grid)'}"/><text x="${L-9}" y="${Y(y)+4}" text-anchor="end">${de(y,0)}</text>`;
+  for(let n=-FENSTER;n<=0;n+=2)s+=`<text x="${X(zeit+n)}" y="${H-U+21}" text-anchor="middle">${n?de(n,0)+' s':angehalten?'Ende':'jetzt'}</text>`;return{X,Y,s}}
+function faden(svg,B,O,U,X,z,txt){if(svg.mx==null)return'';const x=svg.mx*B,q=z.reduce((a,b)=>Math.abs(X(b.t)-x)<Math.abs(X(a.t)-x)?b:a),t=$('#tip');t.textContent=txt(q);t.style.display='block';return`<line x1="${X(q.t)}" x2="${X(q.t)}" y1="${O}" y2="${U}" stroke="var(--ink3)"/>`}
+for(const id of ['#cW','#cU']){const s=$(id);s.onmousemove=e=>{const r=s.getBoundingClientRect();s.mx=(e.clientX-r.left)/r.width;const t=$('#tip');t.style.left=e.clientX+16+'px';t.style.top=e.clientY+10+'px';zeichne()};s.onmouseleave=()=>{s.mx=null;$('#tip').style.display='none';zeichne()}}
+function zeichne(){
+  const a=S[achse],z=a.buf;if(!z.length)return;gezeichnet=true;const E=z.at(-1),ZA=18,BW=$('#cW').clientWidth||1000,BU=$('#cU').clientWidth||640;$('#cW').setAttribute('viewBox',`0 0 ${BW} 340`);$('#cU').setAttribute('viewBox',`0 0 ${BU} 250`);
+  const ist=z.map(q=>q.ist),sl=z.map(q=>q.soll),hi=Math.max(15,Math.ceil(Math.max(...ist,...sl)/5)*5),lo=Math.min(-5,Math.floor(Math.min(...ist,...sl)/5)*5),sp=hi-lo;
+  const w=achsen(BW,340,38,84,12,30,lo,hi,sp>120?30:sp>40?10:5);let yi=w.Y(E.ist),ys=w.Y(E.soll);if(Math.abs(yi-ys)<ZA){const o=ys<=yi?-1:1,m=(yi+ys)/2;ys=m+o*ZA/2;yi=m-o*ZA/2}
+  $('#cW').innerHTML=w.s+`<path d="${pfad(z,w.X,w.Y,'soll')}" fill="none" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="6 5"/><path d="${pfad(z,w.X,w.Y,'ist')}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`+
+    `<text x="${BW-76}" y="${ys+4}">Soll ${de(E.soll,0)}°</text><text class="dl" x="${BW-76}" y="${yi+4}">Ist ${de(E.ist,1)}°</text>`+faden($('#cW'),BW,12,310,w.X,z,q=>`vor ${de(zeit-q.t,2)} s\nSoll ${de(q.soll,0)}°\nIst  ${de(q.ist,1)}°`);
+  const m=Math.max(6,...z.map(q=>Math.max(Math.abs(q.p),Math.abs(q.i),Math.abs(q.d)))),g=Math.min(45,Math.ceil(m/5)*5),b=achsen(BU,250,34,28,10,30,-g,g,g>20?20:g>10?10:5),K=y=>b.Y(Math.max(-g,Math.min(g,y)));
+  const en=['p','i','d'].map(k=>({k,y:K(E[k])})).sort((x,y)=>x.y-y.y);for(let n=1;n<3;n++)if(en[n].y-en[n-1].y<17)en[n].y=en[n-1].y+17;
+  $('#cU').innerHTML=b.s+[['d','--d'],['p','--p'],['i','--i']].map(([k,c])=>`<path d="${pfad(z,b.X,K,k)}" fill="none" stroke="var(${c})" stroke-width="2" stroke-linejoin="round"/>`).join('')+en.map(q=>`<text class="dl" x="${BU-21}" y="${q.y+4}">${q.k.toUpperCase()}</text>`).join('')+
+    faden($('#cU'),BU,10,220,b.X,z,q=>`vor ${de(zeit-q.t,2)} s\nP ${de(q.p,1)} %\nI ${de(q.i,1)} %\nD ${de(q.d,1)} %`);
+  const k=werte(a);$('#k0').textContent=de(E.ist,1)+'°';$('#k0s').textContent=`Soll ${de(E.soll,0)}°`+(Math.abs(E.ist)>34&&D?.m===0?' · am Anschlag':'');$('#k1').textContent=k.an==null?'–':de(k.an,2)+' s';$('#k2').textContent=k.ue==null?'–':de(k.ue,0)+' %';
+  $('#k3').textContent=k.ue==null?'–':k.aus!=null?de(k.aus,2)+' s':k.zu?'nicht erreicht':'läuft …';
+  for(const n of ['R','N'])$(`[data-i=${n}]`).textContent=de(S[n].buf.at(-1)?.ist??0,1)+'°';
+  $('#motoren').innerHTML=['vorne links','vorne rechts','hinten links','hinten rechts'].map((n,i)=>`<div class="mot"><span>${n}</span><div><b style="width:${Math.min(100,M[i])}%"></b></div><em>${de(M[i],0)} %</em></div>`).join('');
+}
+/* ---- Knöpfe */
+alle('[data-s]').forEach(e=>e.oninput=()=>setzeSoll(e.dataset.s,+e.value));
+$('#waag').onclick=()=>{setzeSoll('R',0);setzeSoll('N',0)};
+$('#gas').oninput=e=>{gasSoll=Math.min(grenze,+e.target.value);sende('gas','gas '+gasSoll);gasbild()};
+alle('[data-g]').forEach(b=>b.onclick=()=>{grenze=+b.dataset.g;frisch.gas=performance.now();sofort('grenze '+grenze);gasbild()});
+$('#schwebe').onchange=e=>{schwebe=Math.min(90,Math.max(10,+e.target.value||45));e.target.value=schwebe;sende('schwebe','schwebe '+schwebe);gasbild()};
+$('#merk').onclick=$('#merk2').onclick=()=>sofort('merken');
+alle('[data-a]').forEach(b=>b.onclick=()=>{achse=b.dataset.a;alle('[data-a]').forEach(c=>c.setAttribute('aria-pressed',c===b));sollbild();zeichne()});
+$('#sprung').onclick=()=>setzeSoll(achse,S[achse].soll===10?0:10);
+/* ---- Hell oder dunkel, merkt sich der Browser */
+function farbe(f){document.documentElement.dataset.farbe=f;alle('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f))}
+farbe(document.documentElement.dataset.farbe||'hell');
+alle('[data-f]').forEach(b=>b.onclick=()=>{farbe(b.dataset.f);try{localStorage.setItem('farbe',b.dataset.f)}catch{}});
+$('#stoer').onclick=()=>{const a=S[achse];if(a.er)a.er.zu=true;sofort('stoss '+achse)};
+$('#halt').onclick=e=>{angehalten=!angehalten;e.target.textContent=angehalten?'Weiter':'Anhalten';if(!angehalten)for(const k in S)S[k].buf=[]};
+$('#start').onclick=()=>sofort('start');$('#stop').onclick=()=>sofort('stopp');
+onkeydown=e=>{if(e.key==='Escape')sofort('stopp')};
+$('#save').onclick=()=>sofort('speichern');
+$('#reset').onclick=()=>{for(const k in V){delete warte[k];frisch[k]=frisch['an'+k]=performance.now();zeige(k,0);AN[k]=true;anteil(k)}sofort('null')};
+$('#mP').onclick=()=>sofort('modus 0');$('#mF').onclick=()=>sofort('modus 1');
+$('#fu').onclick=()=>sofort('flugwerte');$('#fs').onclick=()=>sofort('flugstart');$('#null').onclick=()=>sofort('nullpunkt');
+alle('[data-m]').forEach(b=>b.onclick=()=>sofort('motor '+b.dataset.m));
+$('#csv').onclick=()=>{const b=S[achse].buf;if(!b.length)return;const t='Zeit_s;Soll_Grad;Ist_Grad;P_Prozent;I_Prozent;D_Prozent\n'+b.map(q=>[q.t-b[0].t,q.soll,q.ist,q.p,q.i,q.d].map(x=>x.toFixed(2).replace('.',',')).join(';')).join('\n');
+  const a=document.createElement('a'),n=new Date(),z=x=>String(x).padStart(2,'0');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=`versuch_${achse==='R'?'rollen':'nicken'}_${z(n.getHours())}-${z(n.getMinutes())}-${z(n.getSeconds())}.csv`;a.click()};
+document.onvisibilitychange=()=>{if(document.hidden&&D&&D.m===0&&D.z===1&&D.b===D.ich)sofort('stopp weg')};
+onresize=zeichne;sollbild();gasbild();netz(false);verbinde();
+</script>
+</body>
+</html>

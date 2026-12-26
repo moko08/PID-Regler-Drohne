@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Drohne</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f1f2f4; --surface:#ffffff; --line:#dcdee2; --grid:#eceef0;
+  --ink:#191919; --ink2:#5d6167; --ink3:#8b9097;
+  --p:#257de0; --i:#f47230; --d:#00b894;
+  --good:#0aac23; --stop:#c62f30; --akzent:#191919;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.app.zu .kn{opacity:.4;pointer-events:none}
+.app{position:relative;display:grid;grid-template:52px 1fr/1fr 190px 1fr;height:100dvh;background:var(--page);padding:10px 26px 18px;user-select:none}
+.app .kopfz{grid-column:1/4;display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--ink2)} .app .kopfz b{color:var(--ink);font-weight:600}
+.app .kopfz i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--good);margin-right:7px}
+.feld{display:grid;justify-items:center;align-content:center;gap:9px;font-size:14.5px;color:var(--ink2)}
+.kn{position:relative;width:216px;height:216px;border-radius:50%;background:var(--surface);border:1px solid var(--line);touch-action:none;cursor:grab}
+.kn::before,.kn::after{content:"";position:absolute;background:var(--line)} .kn::before{left:50%;top:14%;bottom:14%;width:1px} .kn::after{top:50%;left:14%;right:14%;height:1px}
+.kn div{position:absolute;width:74px;height:74px;margin:-37px;border-radius:50%;background:var(--ink);left:50%;top:50%;z-index:1;box-shadow:0 2px 7px #0003}
+.mitte{display:grid;align-content:center;justify-items:stretch;gap:13px;text-align:center}
+.mitte .z{font-size:22px;font-weight:650;line-height:1.2} .mitte .z small{display:block;font-size:14.5px;font-weight:400;color:var(--ink2)}
+.mitte button{border:0;border-radius:11px;padding:15px 0;font-size:18px;font-weight:650;color:#fff;background:var(--ink)} .mitte .stop{background:var(--stop)} .mitte button:disabled{opacity:.28;cursor:default}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+.app .kn{width:min(232px,29vw,62vh);height:min(232px,29vw,62vh)} .kn div{width:34%;height:34%;margin:0;transform:translate(-50%,-50%)}
+#mh{color:var(--stop);font-weight:600;text-align:center} .weg .kopfz i{background:var(--stop)}
+.stop{background:var(--stop)}
+#quer{display:none;position:fixed;inset:0;place-items:center;background:var(--page);font-size:20px;font-weight:600} @media(orientation:portrait){#quer{display:grid}}
+@media(max-width:760px){.app{grid-template:40px 1fr/1fr 128px 1fr;padding:6px 14px 10px}.app .kopfz{font-size:14px}.feld{font-size:13px;text-align:center}.mitte{gap:9px}.mitte .z{font-size:18px}.mitte .z small{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="app zu" id="app">
+  <div class="kopfz"><span><i></i><b id="vb">Keine Verbindung</b></span><span id="mh" role="status"></span><span>Akku <b id="akku">–</b></span></div>
+  <div class="feld"><div class="kn" id="kL"><div></div></div><span>Gas und Drehen</span></div>
+  <div class="mitte"><div class="z"><span id="fz">Gesperrt</span><small id="fg"></small></div><button id="fs" disabled>START</button><button class="stop" id="fx">STOPP</button></div>
+  <div class="feld"><div class="kn" id="kR"><div></div></div><span>Vor, zurück, links, rechts</span></div>
+</div>
+<div id="quer">Bitte das Handy quer halten</div>
+<script>
+const $=q=>document.querySelector(q),de=(x,n)=>x.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
+let ws=null,D=null,letzte=0,altNr=null,altZ=0,meldBis=0,meldText='';
+const X={re:0,vor:0,gas:0,dreh:0},offen=()=>ws&&ws.readyState===1,sofort=t=>{if(offen())ws.send(t)};
+const frei=()=>D&&D.m===1,fliegt=()=>D&&(D.z===1||D.z===2);
+setInterval(()=>{if(frei()&&!document.hidden)sofort(`j ${X.re.toFixed(3)} ${X.vor.toFixed(3)} ${X.gas.toFixed(3)} ${X.dreh.toFixed(3)}`)},40);
+setInterval(()=>{if(performance.now()-letzte>1500){netz(false);verbinde()}},700);
+function verbinde(){
+  if(ws&&ws.readyState===0&&performance.now()-letzte<4000)return;
+  if(ws){ws.onclose=ws.onmessage=null;ws.close()}
+  letzte=performance.now();ws=new WebSocket(`ws://${location.host}/ws`);ws.onclose=()=>netz(false);
+  ws.onmessage=e=>{letzte=performance.now();if(typeof e.data==='string')status(JSON.parse(e.data))};
+}
+function netz(da){document.body.classList.toggle('weg',!da);$('#vb').textContent=da?'Verbunden':'Keine Verbindung';if(!da){D=null;loslassen();bild()}}
+function status(d){
+  D=d;netz(true);document.title=d.name.replaceAll('-',' ');$('#akku').textContent=d.u>2.5?de(d.u,1)+' V':'fehlt';
+  if(altNr!==null&&d.nr!==altNr){meldText=d.t;meldBis=performance.now()+4000}altNr=d.nr;
+  if((altZ===1||altZ===2)&&d.z===0||d.m!==1)loslassen();altZ=d.z;
+  $('#mh').textContent=performance.now()<meldBis?meldText:d.m===1&&!d.z?d.h:'';bild();
+}
+function bild(){const f=frei(),an=fliegt();$('#app').classList.toggle('zu',!f);$('#fz').textContent=!D?'Keine Verbindung':!f?'Gesperrt':D.z===2?'Landet':an?'Fliegt':'Bereit';
+  $('#fg').textContent=!D?'WLAN der Drohne auswählen':f?`Gas ${de(X.gas*100,0)} %`:'Am Laptop auf „Fliegen“ stellen';$('#fs').disabled=!f||an||X.gas>.02||!!D.h}
+function knopf(id,x,y){const k=$(id+' div');k.style.left=50+x*33+'%';k.style.top=50-y*33+'%'}
+function loslassen(){X.re=X.vor=X.gas=X.dreh=0;knopf('#kL',0,-1);knopf('#kR',0,0)}
+const tot=(x,b)=>Math.abs(x)<b?0:(x-Math.sign(x)*b)/(1-b);                       // kleine Zittereien am Rand zählen nicht
+for(const id of ['#kL','#kR']){const el=$(id),links=id==='#kL';let finger=null;
+  const zug=e=>{if(e.pointerId!==finger)return;const r=el.getBoundingClientRect();let x=((e.clientX-r.left)/r.width*2-1)/.66,y=(1-(e.clientY-r.top)/r.height*2)/.66;
+    if(links){x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));X.gas=(y+1)/2;X.dreh=tot(x,.25);knopf(id,x*.75,y)}
+    else{const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;X.re=tot(x,.06);X.vor=tot(y,.06);knopf(id,x,y)}bild()};
+  el.onpointerdown=e=>{if(!frei()||finger!==null)return;finger=e.pointerId;el.setPointerCapture(e.pointerId);zug(e)};
+  el.onpointermove=zug;
+  el.onpointerup=el.onpointercancel=e=>{if(e.pointerId!==finger)return;finger=null;if(links){X.dreh=0;knopf(id,0,X.gas*2-1)}else{X.re=X.vor=0;knopf(id,0,0)}}}   // Gas bleibt stehen, der rechte Joystick geht zurück
+$('#fs').onclick=()=>{sofort('start');document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})};
+$('#fx').onclick=()=>{sofort('stopp');loslassen();bild()};
+document.oncontextmenu=e=>e.preventDefault();
+loslassen();netz(false);verbinde();
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+// Firmware der Mini-Drohne: WLAN, Webseiten, Sensor, Motoren, Lampen.
+// Regler: include/regler.h | Betriebsarten und Schutz: include/drohne.h | Pins und Startwerte: include/konfig.h
+#include <Arduino.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <atomic>
+#include <esp_http_server.h>
+#include <lwip/sockets.h>
+#include "drohne.h"
+#include "sensor.h"
+#include "status.h"
+
+extern const char laptopSeite[] asm("_binary_seiten_laptop_html_start"), laptopEnde[] asm("_binary_seiten_laptop_html_end");
+extern const char handySeite[] asm("_binary_seiten_handy_html_start"), handyEnde[] asm("_binary_seiten_handy_html_end");
+
+static const uint8_t MOTOR_PIN[4] = {PIN_MOTOR_VL, PIN_MOTOR_VR, PIN_MOTOR_HL, PIN_MOTOR_HR};
+struct Befehl { int kunde; char text[48]; };             // leerer Text = Verbindung geschlossen
+
+static Drohne drohne;                                    // gehoert nur der Regel-Aufgabe
+static Sensor sensor;
+static QueueHandle_t schlange;
+static portMUX_TYPE sperre = portMUX_INITIALIZER_UNLOCKED;
+static Bild bild; static volatile bool bildDa = false;
+static Probe ring[64]; static std::atomic<uint32_t> geschrieben{0};
+static std::atomic<float> akkuVolt{0};
+static std::atomic<uint32_t> takte{0}, laengster{0};
+static char name[32];
+
+// ------------------------------------------------------------------ Regeln, 1000 Mal pro Sekunde auf Kern 1
+static void regelAufgabe(void*) {
+  sensor.start();
+  TickType_t tick = xTaskGetTickCount(); uint32_t vorher = micros(), sensorVersuch = millis(); uint16_t duty[4] = {0, 0, 0, 0};
+  for (uint32_t n = 0;; n++) {
+    if (!xTaskDelayUntil(&tick, 1) && xTaskGetTickCount() - tick > 5) tick = xTaskGetTickCount();
+    uint32_t t = micros(), ms = millis(); float dt = constrain((t - vorher) * 1e-6f, .0005f, .005f); vorher = t;
+    Befehl b; while (xQueueReceive(schlange, &b, 0)) { if (b.text[0]) drohne.befehl(b.kunde, b.text, ms); else drohne.weg(b.kunde); }
+    drohne.akku = akkuVolt;
+    float m[4]; drohne.takt(sensor.lies(), dt, ms, m);
+    for (int i = 0; i < 4; i++) { uint16_t d = lrintf(m[i] * 1023); if (d != duty[i]) ledcWrite(MOTOR_PIN[i], duty[i] = d); }
+    if (n % 10 == 0) { uint32_t w = geschrieben; drohne.probe(ring[w % 64]); geschrieben = w + 1; }
+    if (n % 50 == 0) { Bild neu; drohne.bild(neu); portENTER_CRITICAL(&sperre); bild = neu; portEXIT_CRITICAL(&sperre); bildDa = true; }
+    uint32_t dauer = micros() - t; if (dauer > laengster) laengster = dauer;
+    takte++;
+    if (!sensor.da && !drohne.laeuft() && ms - sensorVersuch > 1000) { sensor.start(); sensorVersuch = millis(); }
+  }
+}
+static Bild holeBild() { portENTER_CRITICAL(&sperre); Bild b = bild; portEXIT_CRITICAL(&sperre); return b; }
+
+// ------------------------------------------------------------------ Webserver (alles in dieser Gruppe laeuft in seiner Aufgabe)
+static httpd_handle_t server;
+struct Kunde { int fd = -1, nr = 0; bool kurven = false; uint32_t gut = 0; };
+static Kunde kunden[5]; static int naechsteNr = 1; static std::atomic<int> verbunden{0};
+
+static void einreihen(int kunde, const char* text) { Befehl b; b.kunde = kunde; strlcpy(b.text, text, sizeof b.text); xQueueSend(schlange, &b, 0); }
+static void schicke(Kunde& k, httpd_ws_type_t art, const void* p, size_t n) {
+  fd_set s; FD_ZERO(&s); FD_SET(k.fd, &s); timeval null = {0, 0};
+  if (select(k.fd + 1, nullptr, &s, nullptr, &null) == 1) {                 // nur senden, wenn es sofort geht: niemand darf die anderen aufhalten
+    httpd_ws_frame_t f = {}; f.final = true; f.type = art; f.payload = (uint8_t*)p; f.len = n;
+    if (httpd_ws_send_frame_async(server, k.fd, &f) == ESP_OK) { k.gut = millis(); return; }
+  }
+  if (millis() - k.gut > 3000) { k.gut = millis(); httpd_sess_trigger_close(server, k.fd); }
+}
+static std::atomic<bool> sendetGerade{false};
+static void sende(void*) {
+  static uint32_t gesendet = 0, statusZeit = 0; static uint16_t alteNr = 0; static uint8_t puffer[4 + 10 * sizeof(Probe)]; static char text[720];
+  uint32_t bis = geschrieben; if (bis - gesendet > 40) gesendet = bis - 10;
+  while (gesendet != bis) {
+    uint32_t n = min<uint32_t>(10, bis - gesendet); memcpy(puffer, &gesendet, 4);
+    for (uint32_t i = 0; i < n; i++) memcpy(puffer + 4 + i * sizeof(Probe), &ring[(gesendet + i) % 64], sizeof(Probe));
+    for (Kunde& k : kunden) if (k.fd >= 0 && k.kurven) schicke(k, HTTPD_WS_TYPE_BINARY, puffer, 4 + n * sizeof(Probe));
+    gesendet += n;
+  }
+  Bild b = holeBild();
+  if (bildDa && (millis() - statusZeit >= 200 || b.meldungNr != alteNr)) {
+    statusZeit = millis(); alteNr = b.meldungNr;
+    for (Kunde& k : kunden) if (k.fd >= 0) {
+      int n = statusText(text, sizeof text, b, name, k.nr);
+      if (n > 0 && n < (int)sizeof text) schicke(k, HTTPD_WS_TYPE_TEXT, text, n);
+    }
+  }
+  sendetGerade = false;
+}
+static esp_err_t wsAnfrage(httpd_req_t* r) {
+  int fd = httpd_req_to_sockfd(r);
+  if (r->method == HTTP_GET) {                                              // neue Verbindung
+    for (Kunde& k : kunden) if (k.fd < 0) { k.fd = fd; k.nr = naechsteNr++; k.kurven = false; k.gut = millis(); verbunden++; return ESP_OK; }
+    return ESP_FAIL;
+  }
+  char t[48] = {}; httpd_ws_frame_t f = {}; f.payload = (uint8_t*)t;
+  esp_err_t e = httpd_ws_recv_frame(r, &f, sizeof t - 1); if (e != ESP_OK) return e;
+  if (f.type != HTTPD_WS_TYPE_TEXT || !t[0]) return ESP_OK;
+  for (Kunde& k : kunden) if (k.fd == fd) { if (!strcmp(t, "kurven")) k.kurven = true; else einreihen(k.nr, t); }
+  return ESP_OK;
+}
+static void geschlossen(httpd_handle_t, int fd) {
+  for (Kunde& k : kunden) if (k.fd == fd) { einreihen(k.nr, ""); k.fd = -1; verbunden--; }
+  close(fd);
+}
+static esp_err_t geoeffnet(httpd_handle_t, int fd) { int ja = 1; setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &ja, sizeof ja); return ESP_OK; }
+static esp_err_t seite(httpd_req_t* r) {
+  bool h = r->user_ctx; const char *a = h ? handySeite : laptopSeite, *e = h ? handyEnde : laptopEnde;
+  httpd_resp_set_type(r, "text/html; charset=utf-8"); httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+  return httpd_resp_send(r, a, e - a - 1);
+}
+static esp_err_t unbekannt(httpd_req_t* r, httpd_err_code_t) {
+  httpd_resp_set_status(r, "302 Found"); httpd_resp_set_hdr(r, "Location", "http://192.168.4.1/"); httpd_resp_send(r, nullptr, 0); return ESP_OK;
+}
+static void starteServer() {
+  httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+  c.core_id = 0; c.stack_size = 6144; c.max_open_sockets = 10; c.lru_purge_enable = true; c.recv_wait_timeout = 1; c.send_wait_timeout = 1; c.open_fn = geoeffnet; c.close_fn = geschlossen;
+  if (httpd_start(&server, &c) != ESP_OK) { Serial.println("Webserver startet nicht"); return; }
+  httpd_uri_t u = {}; u.method = HTTP_GET;
+  u.uri = "/"; u.handler = seite; u.user_ctx = nullptr; httpd_register_uri_handler(server, &u);
+  u.uri = "/handy"; u.user_ctx = (void*)1; httpd_register_uri_handler(server, &u);
+  u.uri = "/ws"; u.handler = wsAnfrage; u.user_ctx = nullptr; u.is_websocket = true; httpd_register_uri_handler(server, &u);
+  httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, unbekannt);
+}
+
+// ------------------------------------------------------------------ Akku, Lampen, Summer, Speichern
+static void lampe(int pin, bool an) { if (pin >= 0) digitalWrite(pin, an); }
+static void messeAkku() {
+  float v = analogReadMilliVolts(PIN_AKKU) * .001f * AKKU_TEILER, alt = akkuVolt;
+  akkuVolt = alt < .5f ? v : alt + (v - alt) * .02f;
+}
+static void anzeigen(const Bild& b, uint32_t ms) {
+  bool an = b.zustand == AN || b.zustand == LANDET, akkuDa = b.akku > 2.5f, leer = akkuDa && b.akku < (an ? 3.2f : 3.4f), kontakt = verbunden > 0;
+  lampe(PIN_LED_BLAU, kontakt || ms % 1000 < 100);
+  lampe(PIN_LED_ROT, !b.sensor || (leer && ms % 400 < 200));
+  lampe(PIN_LED_GRUEN, an || !b.hindernis);
+  lampe(PIN_LED_STATUS, !b.sensor ? ms % 200 < 100 : leer ? ms % 400 < 200 : kontakt || ms % 1000 < 100);
+  lampe(PIN_LICHT_VORNE, b.modus == FLIEGEN); lampe(PIN_LICHT_HINTEN, b.modus == FLIEGEN);
+#if PIN_SUMMER >= 0
+  static bool toent = false; bool ton = leer && ms % 2000 < 120; if (ton != toent) ledcWrite(PIN_SUMMER, (toent = ton) ? 512 : 0);
+#endif
+}
+static void sichern(const Bild& b) {
+  static uint16_t alt = 0; if (b.sichernNr == alt || b.zustand != AUS) return;      // Speichern haelt kurz alles an: nur bei Motoren aus
+  Preferences p; p.begin("drohne", false); bool ok = p.putBytes("daten", &b.daten, sizeof b.daten) == sizeof b.daten; p.end();
+  alt = b.sichernNr; Serial.println(ok ? "gespeichert" : "Speichern fehlgeschlagen");
+}
+
+void setup() {
+  for (int pin : MOTOR_PIN) { ledcAttach(pin, 38000, 10); ledcWrite(pin, 0); }     // als Erstes: Motoren sicher aus
+  for (int pin : {PIN_LED_STATUS, PIN_LED_BLAU, PIN_LED_ROT, PIN_LED_GRUEN, PIN_LICHT_VORNE, PIN_LICHT_HINTEN}) if (pin >= 0) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
+#if PIN_SUMMER >= 0
+  pinMode(PIN_SUMMER_MASSE, OUTPUT); digitalWrite(PIN_SUMMER_MASSE, LOW); ledcAttach(PIN_SUMMER, 3000, 10); ledcWrite(PIN_SUMMER, 0);
+#endif
+  Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxTimeoutMs(0);                                                        // ohne Laptop am USB nicht warten
+#endif
+  Preferences p; Daten d; if (p.begin("drohne", true)) { if (p.getBytesLength("daten") == sizeof d && p.getBytes("daten", &d, sizeof d) == sizeof d) drohne.laden(d); p.end(); }
+  for (int i = 0; i < 20; i++) messeAkku();
+  schlange = xQueueCreate(64, sizeof(Befehl));
+  WiFi.mode(WIFI_AP); uint8_t mac[6]; WiFi.softAPmacAddress(mac); snprintf(name, sizeof name, "%s-%02X%02X", DROHNE_NAME, mac[4], mac[5]);
+  bool wlan = WiFi.softAP(name, WLAN_PASSWORT, WLAN_KANAL, 0, 4); WiFi.setSleep(false);
+  Serial.printf("\nWLAN %s: %s, Seite: http://%s\n", name, wlan ? "laeuft" : "FEHLER", WiFi.softAPIP().toString().c_str());
+  xTaskCreatePinnedToCore(regelAufgabe, "regeln", 6144, nullptr, 20, nullptr, 1);
+  starteServer();
+}
+
+void loop() {
+  static uint32_t text = 0, senden = 0; uint32_t ms = millis();
+  messeAkku(); Bild b = holeBild();
+  if (bildDa) { anzeigen(b, ms); sichern(b); }
+  if (server && ms - senden >= 50 && !sendetGerade.exchange(true)) { senden = ms; if (httpd_queue_work(server, sende, nullptr) != ESP_OK) sendetGerade = false; }
+  if (ms - text >= 2000) {
+    static uint32_t alt = 0; uint32_t n = takte, w = geschrieben; const Probe& p = ring[(w + 63) % 64];
+    Serial.printf("Sensor %s | Rollen %.1f Nicken %.1f Grad | Akku %.2f V | %lu Regeltakte/s, laengster %lu us | %d verbunden | %s\n", sensor.da ? sensor.name : "FEHLT", p.w[1] * .01f, p.w[6] * .01f, b.akku,
+      (unsigned long)((n - alt) * 1000 / (ms - text)), (unsigned long)laengster.exchange(0), (int)verbunden, b.hindernis ? b.hindernis : "bereit");
+    alt = n; text = ms;
+  }
+  delay(10);
+}

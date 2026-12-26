@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 210" width="970" height="210" role="img" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>Regelkreis der Drohne</title>
+<desc>Der Winkelregler vergleicht Soll-Winkel und gemessenen Winkel und gibt eine Soll-Drehrate vor. Der Drehratenregler vergleicht sie mit der gemessenen Drehrate und steuert die vier Motoren.</desc>
+<rect width="970" height="210" rx="8" fill="#0d1117"/>
+<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6edf3"/></marker></defs>
+<g fill="none" stroke="#e6edf3" stroke-width="1.6">
+<g fill="#161b22"><rect x="150" y="42" width="135" height="56" rx="6"/><rect x="440" y="42" width="145" height="56" rx="6"/><rect x="620" y="42" width="105" height="56" rx="6"/><rect x="760" y="42" width="105" height="56" rx="6"/><rect x="640" y="140" width="150" height="48" rx="6"/><circle cx="106" cy="70" r="11"/><circle cx="398" cy="70" r="11"/></g>
+<g marker-end="url(#p)"><path d="M12 70H93"/><path d="M117 70H148"/><path d="M285 70H385"/><path d="M409 70H438"/><path d="M585 70H618"/><path d="M725 70H758"/><path d="M905 70V163H792"/><path d="M640 152H398V83"/><path d="M640 176H106V83"/><path d="M865 70H952"/></g>
+</g>
+<circle cx="905" cy="70" r="3" fill="#e6edf3"/>
+<g font-size="15" font-weight="600" text-anchor="middle" fill="#e6edf3"><text x="217" y="66">Winkelregler</text><text x="512" y="66">Drehratenregler</text><text x="672" y="75">4 Motoren</text><text x="812" y="75">Drohne</text><text x="715" y="169">Sensor</text></g>
+<g font-size="13.5" text-anchor="middle" fill="#9198a1"><text x="217" y="86">P</text><text x="512" y="86">P, I und D</text><text x="335" y="60">Soll-Drehrate</text><text x="48" y="60">Soll-Winkel</text><text x="926" y="60">Winkel</text><text x="520" y="145">Drehrate</text><text x="520" y="196">Winkel</text></g>
+<g font-size="15" text-anchor="middle" fill="#e6edf3"><text x="88" y="90">+</text><text x="122" y="96">−</text><text x="380" y="90">+</text><text x="414" y="96">−</text></g>
+</svg>

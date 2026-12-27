@@ -10,7 +10,7 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="bilder/Regelkreis_dunkel.svg">
-  <img src="bilder/Regelkreis_hell.svg" alt="Regelkreis: Winkelregler, Drehratenregler, Motoren, Drohne und Sensor">
+  <img src="bilder/Regelkreis_hell.svg" alt="Regelkreis: Winkelregler, Drehratenregler, Regelstrecke und Sensor">
 </picture>
 
 - Der Schwerpunkt liegt über dem Drehpunkt. Ohne Regler kippt die Drohne sofort um, wie ein Besenstiel auf der Hand.

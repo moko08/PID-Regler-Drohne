@@ -4,7 +4,7 @@ Programm für den ESP32-S3, geschrieben für PlatformIO in VS Code.
 
 ## Vorher einstellen
 1. In `include/` die Datei `wlan_privat.beispiel.h` kopieren und in `wlan_privat.h` umbenennen. Dort den Namen und das Passwort für das WLAN der Drohne eintragen. git lädt diese Datei nicht hoch.
-2. In `include/konfig.h` die Lagerung wählen: `LAGERUNG_KUGEL` oder `LAGERUNG_GIMBAL`.
+2. Eingestellt ist der Gimbal. Nur wer die Kugel gebaut hat, stellt in `include/konfig.h` auf `LAGERUNG_KUGEL` um.
 
 Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Passwort. Beim Bauen kommt dazu eine Warnung.
 

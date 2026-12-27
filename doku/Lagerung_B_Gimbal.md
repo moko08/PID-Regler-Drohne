@@ -1,10 +1,10 @@
-# Lagerung B: Gimbal mit 608er-Lagern
+# Gimbal mit 608er-Lagern (Hauptvariante)
 
-Vier normale Skate-Lager (Bezeichnung 608, 8 x 22 x 7 mm: innen, außen, Breite) ersetzen die Kugel. Jede Richtung hat eigene Lager: Nicken eines in der Mitte, Rollen zwei außen, Drehen eines unten. Alles ist verschraubt, die Drohne kann nicht abheben.
+Vier normale Skate-Lager (Bezeichnung 608, 8 x 22 x 7 mm: innen, außen, Breite) tragen die Drohne. Jede Richtung hat eigene Lager: Nicken eines in der Mitte, Rollen zwei außen, Drehen eines unten. Alles ist verschraubt, die Drohne kann nicht abheben.
 
 ![Gimbal gekippt](../bilder/Gimbal_gekippt.png)
 
-Halter, Stabkopf, Kugel, Gabel und Riegel der Lagerung A braucht man hier nicht. Motorhalter, Magnete, Welle und Fuß bleiben gleich.
+Einfacher zu bauen ist die [Kugel](Lagerung_A_Kugel.md). Motorhalter, Magnete, Welle und Fuß sind bei beiden gleich, man kann also später noch wechseln.
 
 ## Teile
 
@@ -54,10 +54,10 @@ Dichtscheiben auf beiden Seiten herausheben, Fett mit Waschbenzin oder Isopropan
 
 Die Lagerdeckel verdecken die Kugeln, damit weniger Staub hineinkommt. Sie liegen nur am Zapfen an und nicht am Lager. Dort bleiben etwa 0,2 mm Spiel, das ist Absicht: So wird kein Lager verspannt. Zum Halter bleiben 0,8 mm Luft, der Deckel darf nirgends streifen. Die Schrauben nur leicht anziehen.
 
-![Gimbal an der Drohne](../bilder/Gimbal_mit_Drohne.png)
+![Drohne auf dem Gimbal mit Welle und Blechfuß](../bilder/Gimbal_mit_Drohne.png)
 
 ## Gut zu wissen
 
-- In [`firmware/include/konfig.h`](../firmware/include/konfig.h) `LAGERUNG` auf `LAGERUNG_GIMBAL` stellen. Dann passen die Startwerte der Regler.
+- In der Firmware ist diese Lagerung voreingestellt (`LAGERUNG_GIMBAL`).
 - Am Nicken hängt mehr Gewicht als am Rollen (100 g statt 78 g). Ein Satz Reglerwerte reicht trotzdem für beide.
 - In jede Richtung ist bei etwa 35° Schluss. Unter dem Halter sitzt ein Ring, am Bügel ein runder Kegel. Beide liegen dann aneinander an, deshalb hakt auch beim Drehen in voller Kippung nichts.

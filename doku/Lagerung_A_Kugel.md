@@ -1,6 +1,10 @@
-# Lagerung A: Kugel
+# Kugel (Alternative zum Gimbal)
 
-Die Drohne sitzt mit einer Pfanne auf einer 4-mm-Stahlkugel. So kippt sie in alle Richtungen und kann sich drehen.
+Einfacher und leichter als der [Gimbal](Lagerung_B_Gimbal.md), dafür hält sie nur mit Gabel und Riegel. Die Drohne sitzt mit einer Pfanne auf einer 4-mm-Stahlkugel. So kippt sie in alle Richtungen und kann sich drehen.
+
+![Drohne auf der Kugel](../bilder/Kugel_mit_Drohne.png)
+
+So sieht das Gelenk im Schnitt aus:
 
 ![Schnitt durch das Gelenk](../bilder/Kugel_Schnitt.png)
 
@@ -43,4 +47,4 @@ Abnehmen: zuerst den Riegel, dann die Gabel herausziehen.
 
 - Die Drohne steht bei etwa 36° an, weiter kann sie nicht kippen.
 - Bis 75 % vom Schwebegas bleibt sie in jeder Schräglage auf der Kugel sitzen. Mit 90 % hebt sie ab etwa 26° ab und reibt an Gabel und Riegel.
-- In der Firmware ist diese Lagerung voreingestellt (`LAGERUNG_KUGEL`).
+- In [`firmware/include/konfig.h`](../firmware/include/konfig.h) `LAGERUNG` auf `LAGERUNG_KUGEL` stellen. Dann passen die Startwerte der Regler.

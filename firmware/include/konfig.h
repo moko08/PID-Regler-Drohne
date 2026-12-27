@@ -3,10 +3,10 @@
 #include "wlan.h"                        // Name und Passwort vom WLAN der Drohne
 
 // Welche Lagerung ist gebaut? Danach richten sich die Startwerte vom Pruefstand
-#define LAGERUNG_KUGEL  1                // Variante A: Stahlkugel 4 mm
-#define LAGERUNG_GIMBAL 2                // Variante B: 608er-Kugellager
+#define LAGERUNG_KUGEL  1                // Alternative: Stahlkugel 4 mm
+#define LAGERUNG_GIMBAL 2                // Hauptvariante: 608er-Kugellager
 #ifndef LAGERUNG
-#define LAGERUNG LAGERUNG_KUGEL          // hier umstellen
+#define LAGERUNG LAGERUNG_GIMBAL         // hier umstellen
 #endif
 
 #define WLAN_KANAL 6                     // 1, 6 oder 11; mehrere Drohnen im Raum auf verschiedene Kanaele legen

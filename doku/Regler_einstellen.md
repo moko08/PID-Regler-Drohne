@@ -11,19 +11,19 @@ Ein Satz Werte gilt für Rollen und Nicken zusammen. Fürs Fliegen gibt es einen
 
 | | Winkelregler P | Drehrate P | Drehrate I | Drehrate D |
 |---|---|---|---|---|
-| A: Kugel | 11 | 0,08 | 1,1 | 0,0033 |
-| B: Gimbal | 10 | 0,105 | 1,4 | 0,004 |
+| Gimbal | 10 | 0,105 | 1,4 | 0,004 |
+| Kugel | 11 | 0,08 | 1,1 | 0,0033 |
 
 Die Firmware nimmt sie passend zur Einstellung `LAGERUNG` in [`konfig.h`](../firmware/include/konfig.h). Was am Laptop gespeichert wurde, geht vor.
 
 So verhält sich die Drohne damit im Firmware-Test (`pruefung/firmware`, mit simulierter Drohne):
 
-| | A: Kugel | B: Gimbal |
+| | Gimbal | Kugel |
 |---|---|---|
-| Sprung um 10°: Überschwingen | etwa 2 % | etwa 1–3 % |
-| Sprung um 20°: Überschwingen | etwa 8 % | etwa 7–8 % |
-| Ausgeregelt nach (10° / 20°) | 0,15 s / 0,27 s | 0,16 s / 0,28 s |
-| Störstoß lenkt aus | 4,0° | 3,3° |
+| Sprung um 10°: Überschwingen | etwa 1–3 % | etwa 2 % |
+| Sprung um 20°: Überschwingen | etwa 7–8 % | etwa 8 % |
+| Ausgeregelt nach (10° / 20°) | 0,16 s / 0,28 s | 0,15 s / 0,27 s |
+| Störstoß lenkt aus | 3,3° | 4,0° |
 
 An der echten Drohne muss man sicher nachstellen.
 

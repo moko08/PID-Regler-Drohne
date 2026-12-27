@@ -1,8 +1,8 @@
 # PID-Regler-Drohne
 
-Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt kippbar auf einem Stab, man stellt am Laptop die Regler ein und sieht sofort, was passiert. Mit derselben Drohne kann man danach auch frei fliegen.
+Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf einem Ständer mit einem Gimbal aus vier Skate-Lagern und kann in alle Richtungen kippen. Man stellt am Laptop die Regler ein und sieht sofort, was passiert. Mit derselben Drohne kann man danach auch frei fliegen.
 
-![Drohne auf dem Stab](bilder/Ansicht_auf_Stab.png)
+![Drohne auf dem Gimbal, leicht gekippt](bilder/Titelbild.png)
 
 > **Stand Dezember 2026:** Konstruktion und Firmware sind fertig und am Computer geprüft. Auf der echten Drohne ist noch nichts getestet. Alle Messwerte hier sind gerechnet oder simuliert.
 
@@ -15,37 +15,37 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt kipp
 
 - Der Schwerpunkt liegt über dem Drehpunkt. Ohne Regler kippt die Drohne sofort um, wie ein Besenstiel auf der Hand.
 - Die Drohne macht ihr eigenes WLAN auf und liefert die Bedienseite selbst aus. Internet oder eine App braucht man nicht.
-- Am Prüfstand läuft sie mit höchstens 75 % vom Schwebegas, damit sie nicht abhebt.
+- Am Prüfstand läuft sie mit höchstens 75 % vom Schwebegas, damit nichts abhebt.
 - **Laptop:** Regler einstellen, Sprung und Störstoß auslösen, Kurven ansehen, als CSV speichern.
 - **Handy:** Joysticks zum Fliegen. Sie gehen erst, wenn man am Laptop auf „Fliegen“ umstellt.
 
 ![Dashboard am Laptop](bilder/Dashboard_hell.png)
 
-## Zwei Lagerungen zur Wahl
+## Lagerung
+
+**Hauptvariante ist der [Gimbal mit 608er-Lagern](doku/Lagerung_B_Gimbal.md).** Seine Teile sind verschraubt, es kann nichts aus der Lagerung springen. Wer es einfacher will, nimmt die [Kugel](doku/Lagerung_A_Kugel.md): Sie ist leichter, schneller gebaut und regelt in der Simulation gleich gut.
 
 Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhaltern befestigt und lässt sich ohne Schrauben abnehmen.
 
-| | [A: Kugel](doku/Lagerung_A_Kugel.md) | [B: Gimbal mit 608er-Lagern](doku/Lagerung_B_Gimbal.md) |
+| | [Gimbal](doku/Lagerung_B_Gimbal.md) (Hauptvariante) | [Kugel](doku/Lagerung_A_Kugel.md) (Alternative) |
 |---|---|---|
-| | ![Lagerung A](bilder/Kugel_Ansicht.png) | ![Lagerung B](bilder/Gimbal_gekippt.png) |
-| Prinzip | Stahlkugel 4 mm in einer Pfanne | 4 Skate-Lager 608 (8 x 22 x 7 mm), je Achse eigene Lager |
-| Bewegung | alle drei Richtungen, Anschlag bei etwa 36° | alle drei Richtungen, Anschlag bei etwa 35° |
-| Kippendes Gewicht | 64 g | 78 g beim Rollen, 100 g beim Nicken |
-| Reibung | 0,06–0,13 mNm | 0,08–0,16 mNm, nur ausgewaschen und geölt |
-| Rollen und Nicken | fast gleich | leicht verschieden, ein Satz Werte reicht |
-| Druckteile | 4 | 7 |
-| Dazu kaufen | 1 Stahlkugel | 4 Lager, 3 Einschmelzgewinde, 4 Schrauben, 1 Scheibe |
-| Sicherung | Gabel und Riegel | Schrauben, kann nicht abheben |
-
-**Empfehlung: mit der Kugel anfangen.** Sie ist leichter, schneller gebaut und regelt gleich gut. Der Gimbal lohnt sich, wenn die Kugel in der Praxis Probleme macht oder die Drohne ganz fest gehalten werden soll.
+| | ![Gimbal](bilder/Gimbal_gekippt.png) | ![Kugel](bilder/Kugel_Ansicht.png) |
+| Prinzip | 4 Skate-Lager 608 (8 x 22 x 7 mm), je Achse eigene Lager | Stahlkugel 4 mm in einer Pfanne |
+| Bewegung | alle drei Richtungen, Anschlag bei etwa 35° | alle drei Richtungen, Anschlag bei etwa 36° |
+| Kippendes Gewicht | 78 g beim Rollen, 100 g beim Nicken | 64 g |
+| Reibung | 0,08–0,16 mNm, nur ausgewaschen und geölt | 0,06–0,13 mNm |
+| Rollen und Nicken | leicht verschieden, ein Satz Werte reicht | fast gleich |
+| Druckteile | 7 | 4 |
+| Dazu kaufen | 4 Lager, 3 Einschmelzgewinde, 4 Schrauben, 1 Scheibe | 1 Stahlkugel |
+| Sicherung | Schrauben, kann nicht abheben | Gabel und Riegel |
 
 ## Loslegen
 
 1. Teile besorgen: [Stückliste](fertigung/Stueckliste.csv). [Platine bestellen](fertigung/README.md#platine-bestellen) und [löten](platine/README.md).
-2. Drucken und kleben: [Fertigung](fertigung/README.md), danach die Seite der gewählten Lagerung.
-3. WLAN-Name und Passwort eintragen, Lagerung wählen, Firmware aufspielen: [Firmware](firmware/README.md).
+2. Drucken und kleben: [Fertigung](fertigung/README.md), danach den [Gimbal zusammenbauen](doku/Lagerung_B_Gimbal.md).
+3. WLAN-Name und Passwort eintragen, Firmware aufspielen: [Firmware](firmware/README.md). Der Gimbal ist schon voreingestellt.
 4. Zuerst **ohne Propeller** Sensor, Motoren und Drehrichtung prüfen.
-5. Auf den Stab setzen und [Regler einstellen](doku/Regler_einstellen.md).
+5. Auf den Gimbal setzen und [Regler einstellen](doku/Regler_einstellen.md).
 
 ## Ordner
 

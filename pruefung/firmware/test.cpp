@@ -16,6 +16,10 @@ int main(){
     chip.neu(0x70); chip.spi=true; Sensor r; pruef(r.start()&&!strcmp(r.name,"GY-6500 (SPI)"),"GY-6500 ueber SPI wird erkannt"); printf(", %s",r.name); chip.spi=false;
 #endif
     chip.fehlt=true; Sensor t; pruef(!t.start(),"fehlender Sensor faellt auf"); printf("\n"); chip=Chip(); }
+  { // START aus jeder Kipprichtung, auch schraeg zwischen Rollen und Nicken
+    int laengste=0; for(int g=0;g<360;g+=15){ Anlage a(K,KI); a.w.u={sin(36*GRAD)*sin(g*GRAD),sin(36*GRAD)*cos(g*GRAD),cos(36*GRAD)}; takt(a); a.lauf(1500); a.sag(1,"start"); int t=0,ok=0; for(;t<4000&&ok<300;t++){ a.lauf(1); ok=a.d.laeuft()&&hypot(a.w.rollen(),a.w.nicken())<2?ok+1:0; }
+      pruef(ok==300,"START aus Richtung "+std::to_string(g)); if(t-300>laengste)laengste=t-300; }
+    printf("START aus 24 Kipprichtungen: spaetestens nach %.2f s waagrecht\n",laengste*.001); pruef(laengste<1500,"START dauert zu lange"); }
   { // Pruefstand: haengt am Anschlag, faengt sich, Spruenge auf beiden Achsen
     Anlage a(K,KI); a.w.u={0,sin(35*GRAD),cos(35*GRAD)}; takt(a); a.w.fest=true; a.lauf(300); a.sag(1,"start"); pruef(!a.d.laeuft(),"START vor dem Kalibrieren gesperrt"); a.w.fest=false; a.lauf(1500);
     pruef(fabs(a.b().daten.nullRollen)<1e-6&&a.b().ruhe,"Ruhe erkannt"); a.sag(1,"start"); pruef(a.d.laeuft(),std::string("START geht: ")+(a.b().hindernis?a.b().hindernis:"")); a.lauf(3000);

@@ -16,8 +16,10 @@ struct Welt {
     bool frei=stab||luft; if(fest){w={0,0,0};} else if(frei){
       Vek a{K*(mx+last)+(stab?KIPP*u.y:0)+stoer, K*(my+lastN)-(stab?KIPP*u.x:0), KY*mz-(w.z*.4)};
       w.x+=a.x*dt; w.y+=a.y*dt; w.z+=a.z*dt;
+      if(stab&&u.z<cos(36*GRAD)+1e-4){ double q=sqrt(u.x*u.x+u.y*u.y), l=(u.x*w.x+u.y*w.y)/q, h=25*dt; auto br=[h](double x){ return fabs(x)<h?0:x-copysign(h,x); };   // Anschlag: nicht weiter nach aussen, entlang bremst die Reibung
+        if(u.x*w.y<u.y*w.x){ l=br(l); w.x=l*u.x/q; w.y=l*u.y/q; w.z=br(w.z); } }
       Vek n{u.x+(u.y*w.z-u.z*w.y)*dt,u.y+(u.z*w.x-u.x*w.z)*dt,u.z+(u.x*w.y-u.y*w.x)*dt}; double l=sqrt(n.x*n.x+n.y*n.y+n.z*n.z); u={n.x/l,n.y/l,n.z/l};
-      if(stab&&u.z<cos(36*GRAD)){ double q=sqrt(u.x*u.x+u.y*u.y),s=sin(36*GRAD); u={u.x/q*s,u.y/q*s,cos(36*GRAD)}; w.x=w.y=0; w.z*=1-5*dt; } }
+      if(stab&&u.z<cos(36*GRAD)){ double q=sqrt(u.x*u.x+u.y*u.y),s=sin(36*GRAD); u={u.x/q*s,u.y/q*s,cos(36*GRAD)}; } }
     else { w={0,0,0}; u={0,0,1}; }
     if(!stab){ double az=9.81*(schub()*u.z-1)-.3*vz; vz+=az*dt; hoehe+=vz*dt; if(hoehe<=0){hoehe=0;vz=0;if(luft&&u.z>.9)luft=false;} else luft=true; }
     Vek g=w; g.x+=versatz.x+r(z)*.003; g.y+=versatz.y+r(z)*.003; g.z+=versatz.z+r(z)*.003; alt.push_back(g); if(alt.size()>3)alt.pop_front(); g=alt.front();

@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drohne">
 <link rel="icon" href="data:,">
 <title>Drohne</title>
 <style>
@@ -89,6 +92,12 @@ summary{cursor:pointer;font-weight:650} .vier{display:grid;grid-template-columns
 @media(max-width:1400px){header{gap:14px}.status{gap:14px}}
 @media(max-width:1000px){main{grid-template-columns:290px minmax(0,1fr);gap:14px;padding:14px 16px 20px}.unten{grid-template-columns:minmax(0,1fr)}.kz{grid-template-columns:1fr 1fr}.status{margin-left:0;flex-wrap:wrap}.links .zeile{grid-template-columns:36px 28px minmax(0,1fr) 66px;gap:7px}header{gap:12px 18px;padding:12px 16px}}
 @media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}.rechts{order:-1}.paar{flex-wrap:wrap}.paar button{min-width:128px;min-height:44px}input[type=number]{font-size:16px}.ss{width:100%}.ss button{flex:1}}
+@media(min-width:701px){header{position:sticky;top:0;z-index:4}}
+body:not(.tablet) .nurtab{display:none}
+@media(pointer:coarse){input[type=range]{height:8px;border-radius:4px;touch-action:pan-y}input[type=range]::-webkit-slider-thumb{width:28px;height:28px}input[type=number]{font-size:16px;min-height:38px}.zeile,.sw{padding:11px 0}.schalter{width:44px;height:26px;border-radius:13px}.schalter::after{width:22px;height:22px}.schalter:checked::after{left:20px}.zeile{grid-template-columns:46px 30px minmax(0,1fr) 78px}.paar button,.vier button{min-height:44px}.modus button{min-height:42px}.start,.stop{min-height:46px}}
+@media(pointer:coarse) and (min-width:701px){header{gap:8px 18px}.ss{order:1;margin-left:auto}header::after{content:"";order:2;flex-basis:100%}.status{order:3;margin-left:0}#mh{order:4}header .klein{order:5;margin-left:auto}}
+@media(pointer:coarse) and (max-width:1000px){main{grid-template-columns:330px minmax(0,1fr)}.links .zeile{grid-template-columns:44px 26px minmax(0,1fr) 72px}}
+@media(pointer:coarse) and (max-width:700px){main{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>try{if(localStorage.getItem("farbe")==="dunkel")document.documentElement.dataset.farbe="dunkel"}catch{}</script>
 </head>
@@ -130,6 +139,7 @@ summary{cursor:pointer;font-weight:650} .vier{display:grid;grid-template-columns
     <section class="fl">
       <h2>Fliegen</h2>
       <p class="hin" style="margin:0">Die Joysticks am Handy sind frei. Dort auf START drücken. Handy-Seite: <b>192.168.4.1</b></p>
+      <div class="paar nurtab"><button class="voll" id="joy">Hier mit Joysticks fliegen</button></div>
     </section>
     <section class="fl">
       <h2>Schwebegas</h2><p class="hin">Ein paar Sekunden ruhig schweben, dann merken. Am Prüfstand zählt die Gasgrenze davon.</p>
@@ -178,6 +188,7 @@ summary{cursor:pointer;font-weight:650} .vier{display:grid;grid-template-columns
 <script>
 const $=q=>document.querySelector(q),alle=q=>document.querySelectorAll(q),de=(x,n)=>(Math.abs(x)<.5/10**n?0:x).toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n,useGrouping:false});
 if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600&&location.hash!=='#laptop')location.replace('/handy');
+document.body.classList.toggle('tablet',navigator.maxTouchPoints>1);           // Tablet: einstellen und fliegen
 /* ---- Verbindung zur Drohne: Befehle als kurzer Text, Kurven 100 Mal pro Sekunde als Zahlenblock, Zustand 5 Mal pro Sekunde */
 let ws=null,D=null,letzte=0,warte={},frisch={};
 const offen=()=>ws&&ws.readyState===1,sofort=t=>{if(offen())ws.send(t)};
@@ -288,6 +299,7 @@ onkeydown=e=>{if(e.key==='Escape')sofort('stopp')};
 $('#save').onclick=()=>sofort('speichern');
 $('#reset').onclick=()=>{for(const k in V){delete warte[k];frisch[k]=frisch['an'+k]=performance.now();zeige(k,0);AN[k]=true;anteil(k)}sofort('null')};
 $('#mP').onclick=()=>sofort('modus 0');$('#mF').onclick=()=>sofort('modus 1');
+$('#joy').onclick=()=>{location.href='/handy'};
 $('#fu').onclick=()=>sofort('flugwerte');$('#fs').onclick=()=>sofort('flugstart');$('#null').onclick=()=>sofort('nullpunkt');
 alle('[data-m]').forEach(b=>b.onclick=()=>sofort('motor '+b.dataset.m));
 $('#csv').onclick=()=>{const b=S[achse].buf;if(!b.length)return;const t='Zeit_s;Soll_Grad;Ist_Grad;P_Prozent;I_Prozent;D_Prozent\n'+b.map(q=>[q.t-b[0].t,q.soll,q.ist,q.p,q.i,q.d].map(x=>x.toFixed(2).replace('.',',')).join(';')).join('\n');

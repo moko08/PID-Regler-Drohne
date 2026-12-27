@@ -14,11 +14,17 @@ Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Pas
 3. Nur beim ersten Mal: BOOT gedrückt halten, kurz RESET drücken, BOOT loslassen.
 4. In VS Code unten auf den Pfeil (Upload) klicken. Danach einmal RESET drücken.
 
+### Ohne Drohne ausprobieren
+Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`: In VS Code unten von `env:drohne` auf `env:testboard` umstellen, Board am Anschluss „UART“ anstecken, Upload. Sensor, Motoren und Akku sind dann simuliert, die Motorpins und die bunte Lampe am Board bleiben aus. Auf den Seiten steht hinter dem Namen „(Simulation)“. Alles lässt sich bedienen wie an der echten Drohne, die Kurven sind aber nur gerechnet.
+
+## Meldungen
 Über „Serial Monitor“ kommt alle 2 Sekunden eine Zeile mit Sensor, Winkel, Akku und was zum Starten noch fehlt.
 
 ## Verbinden
 - Mit dem WLAN der Drohne verbinden. Es heißt wie in `wlan_privat.h` eingetragen, dahinter stehen 4 Zeichen der Chip-Nummer.
-- Im Browser `http://192.168.4.1` öffnen. Am Handy kommt von selbst die Seite mit den Joysticks.
+- Im Browser `http://192.168.4.1` öffnen. Am Handy kommt von selbst die Seite mit den Joysticks, am Laptop und iPad das Dashboard.
+- Vollbild am Android-Handy: Knopf „Vollbild“ antippen. START schaltet es auch ein.
+- Vollbild am iPhone und iPad: im Browser „Teilen“, dann „Zum Home-Bildschirm“, und die Drohne danach über das neue Symbol öffnen.
 - Meldet das Handy „kein Internet“: trotzdem verbunden bleiben. Lädt die Seite nicht, mobile Daten kurz ausschalten.
 
 ## Erster Test, ohne Propeller
@@ -40,6 +46,7 @@ Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Pas
 
 ## Fliegen
 - Am Laptop auf „Fliegen“ stellen, dann am Handy START. Gas muss unten sein.
+- Mit dem iPad allein: auf „Fliegen“ stellen, „Hier mit Joysticks fliegen“ antippen, START. Zurück zu den Reglern geht es mit „Einstellungen“, sobald die Motoren aus sind.
 - Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas.
 - Reißt die Verbindung ab, bleibt sie waagrecht und sinkt. Spätestens nach 5 Sekunden sind die Motoren aus.
 - Bei „Akku fast leer“ gleich landen. Sonst landet sie nach 10 Sekunden von selbst. Lenken geht dabei noch, Gas nicht.
@@ -63,6 +70,7 @@ Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Pas
 - `include/regler.h`: Winkel- und Drehratenregler
 - `include/drohne.h`: Betriebsarten und Schutz
 - `include/sensor.h`: Lagesensor GY-521
+- `include/simulation.h`: gerechnete Drohne für das Testboard
 - `include/status.h`: was die Drohne an Laptop und Handy meldet
 - `src/main.cpp`: WLAN, Webserver, Motoren, Akku, Lampen und Summer
 - `seiten/`: Laptop- und Handy-Seite

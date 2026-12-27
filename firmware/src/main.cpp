@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #include <atomic>
 #include <esp_http_server.h>
+#include <esp_mac.h>
 #include <esp_rom_gpio.h>
 #include <esp_sleep.h>
 #include <esp_task_wdt.h>
@@ -13,6 +14,9 @@
 #include <soc/gpio_struct.h>
 #include "drohne.h"
 #include "sensor.h"
+#ifdef SIMULATION
+#include "simulation.h"
+#endif
 #include "status.h"
 
 extern const char laptopSeite[] asm("_binary_seiten_laptop_html_start"), laptopEnde[] asm("_binary_seiten_laptop_html_end");
@@ -22,7 +26,11 @@ static const uint8_t MOTOR_PIN[4] = {PIN_MOTOR_VL, PIN_MOTOR_VR, PIN_MOTOR_HL, P
 struct Befehl { int kunde; char text[48]; };             // leerer Text = Verbindung geschlossen
 
 static Drohne drohne;                                    // gehoert nur der Regel-Aufgabe
+#ifdef SIMULATION
+static Simulation sensor;                                // Testboard ohne Bauteile
+#else
 static Sensor sensor;
+#endif
 static QueueHandle_t schlange;
 static portMUX_TYPE sperre = portMUX_INITIALIZER_UNLOCKED;
 static Bild bild; static volatile bool bildDa = false;
@@ -31,7 +39,7 @@ static std::atomic<float> akkuVolt{0};
 static std::atomic<uint32_t> takte{0}, laengster{0};
 static std::atomic<float> akkuJetzt{99};
 static std::atomic<bool> usbDa{false}, schlafBereit{false}, testAbsturz{false};
-static char name[32];
+static char name[32], titel[48];                         // WLAN-Name; Name auf den Webseiten
 
 // ------------------------------------------------------------------ Not-Aus: haengt die Regelung oder stuerzt das Programm ab, gehen die Motoren sofort aus
 static void IRAM_ATTR notAus() {                         // trennt die Motorpins vom PWM und legt sie auf Masse; braucht keinen anderen Programmteil
@@ -52,6 +60,11 @@ static void wache(bool an) {                             // ueberwacht die Regel
 }
 
 // ------------------------------------------------------------------ Regeln, 1000 Mal pro Sekunde auf Kern 1
+static void motorStellen(int i, uint16_t d) {
+#ifndef SIMULATION
+  ledcWrite(MOTOR_PIN[i], d);
+#endif
+}
 static void regelAufgabe(void*) {
   sensor.start();
   TickType_t tick = xTaskGetTickCount(); uint32_t vorher = micros(), sensorVersuch = millis(); uint16_t duty[4] = {0, 0, 0, 0};
@@ -61,8 +74,11 @@ static void regelAufgabe(void*) {
     Befehl b; while (xQueueReceive(schlange, &b, 0)) { if (b.text[0]) drohne.befehl(b.kunde, b.text, ms); else drohne.weg(b.kunde); }
     drohne.akku = akkuVolt; drohne.akkuSofort = akkuJetzt; drohne.usb = usbDa;
     float m[4]; drohne.takt(sensor.lies(), dt, ms, m); wache(drohne.motorenAn());
-    for (int i = 0; i < 4; i++) { uint16_t d = lrintf(m[i] * 1023); if (d != duty[i]) ledcWrite(MOTOR_PIN[i], duty[i] = d); }
-    if (testAbsturz) { while (drohne.testet()) {} testAbsturz = false; }     // Probe fuer den Not-Aus: bleibt mit laufendem Motor haengen
+    for (int i = 0; i < 4; i++) { uint16_t d = lrintf(m[i] * 1023); if (d != duty[i]) motorStellen(i, duty[i] = d); }
+#ifdef SIMULATION
+    sensor.schritt(m, dt, drohne.imFlug());
+#endif
+    if (testAbsturz) { while (drohne.testet()) asm volatile("nop"); testAbsturz = false; }     // Probe fuer den Not-Aus: bleibt mit laufendem Motor haengen
     if (drohne.abschalten()) { sensor.schlaf(); schlafBereit = true; vTaskSuspend(nullptr); }     // Motoren sind da schon aus
     if (n % 10 == 0) { uint32_t w = geschrieben; drohne.probe(ring[w % 64]); geschrieben = w + 1; }
     if (n % 50 == 0) { Bild neu; drohne.bild(neu); portENTER_CRITICAL(&sperre); bild = neu; portEXIT_CRITICAL(&sperre); bildDa = true; }
@@ -101,7 +117,7 @@ static void sende(void*) {
   if (bildDa && (millis() - statusZeit >= 200 || b.meldungNr != alteNr)) {
     statusZeit = millis(); alteNr = b.meldungNr;
     for (Kunde& k : kunden) if (k.fd >= 0) {
-      int n = statusText(text, sizeof text, b, name, k.nr);
+      int n = statusText(text, sizeof text, b, titel, k.nr);
       if (n > 0 && n < (int)sizeof text) schicke(k, HTTPD_WS_TYPE_TEXT, text, n);
     }
   }
@@ -144,9 +160,17 @@ static void starteServer() {
 }
 
 // ------------------------------------------------------------------ Akku, Lampen, Summer, Speichern
+#ifdef SIMULATION
+static void lampe(int, bool) {}
+#else
 static void lampe(int pin, bool an) { if (pin >= 0) digitalWrite(pin, an); }
+#endif
 static void messeAkku() {
+#ifdef SIMULATION
+  float v = sensor.spannung, alt = akkuVolt;
+#else
   float v = analogReadMilliVolts(PIN_AKKU) * .001f * AKKU_TEILER, alt = akkuVolt;
+#endif
   akkuJetzt = v;
   akkuVolt = alt < .5f ? v : alt + (v - alt) * .02f;
 }
@@ -157,7 +181,7 @@ static void anzeigen(const Bild& b, uint32_t ms) {
   lampe(PIN_LED_GRUEN, an || !b.hindernis);
   lampe(PIN_LED_STATUS, !b.sensor ? ms % 200 < 100 : leer ? ms % 400 < 200 : kontakt || ms % 1000 < 100);
   lampe(PIN_LICHT_VORNE, b.modus == FLIEGEN); lampe(PIN_LICHT_HINTEN, b.modus == FLIEGEN);
-#if PIN_SUMMER >= 0
+#if PIN_SUMMER >= 0 && !defined(SIMULATION)
   static bool toent = false; bool ton = leer && ms % 2000 < 120; if (ton != toent) ledcWrite(PIN_SUMMER, (toent = ton) ? 512 : 0);
 #endif
 }
@@ -173,20 +197,28 @@ static void schlafen() {                                 // Akku leer: alles aus
   esp_deep_sleep_start();
 }
 static void lesen() {                                    // Serial Monitor: "absturz" prueft den Not-Aus mit Motor vorne links
-  static char z[12]; static int n = 0;
+  static char z[48]; static int n = 0;
   while (Serial.available()) {
     char c = Serial.read();
     if (c != '\r' && c != '\n') { if (n < (int)sizeof z - 1) z[n++] = c; continue; }
     z[n] = 0; n = 0;
     if (!strcmp(z, "absturz") && holeBild().zustand == AUS) { Serial.println("Probe: Motor vorne links muss gleich stehen bleiben, dann startet die Drohne neu"); einreihen(0, "motor 0"); testAbsturz = true; }
+#ifdef SIMULATION
+    else if (z[0]) einreihen(0, z);                      // am Testboard gehen alle Befehle auch hier, z. B. "soll R 10"
+#endif
   }
 }
 
 void setup() {
+#ifdef SIMULATION
+  for (int pin : MOTOR_PIN) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }      // nichts ansteuern, auch wenn Motoren dranhaengen
+  for (int pin : {38, 48}) rgbLedWrite(pin, 0, 0, 0);                              // bunte Lampe am DevKit aus, sie haengt je nach Ausfuehrung an Pin 38 oder 48
+#else
   for (int pin : MOTOR_PIN) { ledcAttach(pin, 38000, 10); ledcWrite(pin, 0); }     // als Erstes: Motoren sicher aus
   for (int pin : {PIN_LED_STATUS, PIN_LED_BLAU, PIN_LED_ROT, PIN_LED_GRUEN, PIN_LICHT_VORNE, PIN_LICHT_HINTEN}) if (pin >= 0) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
 #if PIN_SUMMER >= 0
   pinMode(PIN_SUMMER_MASSE, OUTPUT); digitalWrite(PIN_SUMMER_MASSE, LOW); ledcAttach(PIN_SUMMER, 3000, 10); ledcWrite(PIN_SUMMER, 0);
+#endif
 #endif
   Serial.begin(115200);
 #if ARDUINO_USB_CDC_ON_BOOT
@@ -204,7 +236,12 @@ void setup() {
   if (esp_task_wdt_reconfigure(&w) != ESP_OK) esp_task_wdt_init(&w);
   Preferences p; Daten d; if (p.begin("drohne", true)) { if (p.getBytesLength("daten") == sizeof d && p.getBytes("daten", &d, sizeof d) == sizeof d) drohne.laden(d); p.end(); }
   schlange = xQueueCreate(64, sizeof(Befehl));
-  WiFi.mode(WIFI_AP); uint8_t mac[6]; WiFi.softAPmacAddress(mac); snprintf(name, sizeof name, "%s-%02X%02X", DROHNE_NAME, mac[4], mac[5]);
+  WiFi.mode(WIFI_AP); uint8_t mac[6] = {}; esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP); snprintf(name, sizeof name, "%s-%02X%02X", DROHNE_NAME, mac[4], mac[5]);
+#ifdef SIMULATION
+  snprintf(titel, sizeof titel, "%s (Simulation)", name);
+#else
+  strlcpy(titel, name, sizeof titel);
+#endif
   bool wlan = WiFi.softAP(name, WLAN_PASSWORT, WLAN_KANAL, 0, 4); WiFi.setSleep(false);
   Serial.printf("\nWLAN %s: %s, Seite: http://%s\n", name, wlan ? "laeuft" : "FEHLER", WiFi.softAPIP().toString().c_str());
   xTaskCreatePinnedToCore(regelAufgabe, "regeln", 6144, nullptr, 20, nullptr, 1);

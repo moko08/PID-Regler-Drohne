@@ -50,3 +50,12 @@
 #define START_PRUEFSTAND {11.0f, 0.08f, 1.1f, 0.0033f}
 #endif
 #define START_FLIEGEN    {6.0f, 0.05f, 0.2f, 0.001f}
+
+// Nur fuer die Simulation am Testboard, fuer Rollen und Nicken: wie stark Motoren und Gewicht die Drohne drehen (rad/s2)
+#if LAGERUNG == LAGERUNG_GIMBAL
+#define SIM_KRAFT  {534, 488}
+#define SIM_KIPPEN {131, 120}
+#else
+#define SIM_KRAFT  {629, 629}
+#define SIM_KIPPEN {110, 110}
+#endif

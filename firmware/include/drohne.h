@@ -115,6 +115,7 @@ class Drohne {
   bool laeuft() const { return zustand == AN || zustand == LANDET; }
   bool motorenAn() const { return zustand != AUS; }                   // auch beim Motortest
   bool testet() const { return zustand == MOTORTEST; }
+  bool imFlug() const { return modus == FLIEGEN; }
   bool abschalten() const { return ausSeit && jetzt - ausSeit > 30000; }   // Akku leer: Chip soll schlafen gehen
   void hinweis(const char* t, uint32_t zufall) { meldungNr = 1000 + zufall % 60000; melde(t); }     // Meldung gleich nach dem Einschalten; offene Seiten zeigen sie nur bei einer neuen Nummer
   void probe(Probe& p) const {

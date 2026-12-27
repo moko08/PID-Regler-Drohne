@@ -18,6 +18,7 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf 
 - Am Prüfstand läuft sie mit höchstens 75 % vom Schwebegas, damit nichts abhebt.
 - **Laptop:** Regler einstellen, Sprung und Störstoß auslösen, Kurven ansehen, als CSV speichern.
 - **Handy:** Joysticks zum Fliegen. Sie gehen erst, wenn man am Laptop auf „Fliegen“ umstellt.
+- **iPad:** beides, einstellen und fliegen.
 
 ![Dashboard am Laptop](bilder/Dashboard_hell.png)
 

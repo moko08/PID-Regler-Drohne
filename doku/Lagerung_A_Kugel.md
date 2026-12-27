@@ -46,5 +46,5 @@ Abnehmen: zuerst den Riegel, dann die Gabel herausziehen.
 ## Gut zu wissen
 
 - Die Drohne steht bei etwa 36° an, weiter kann sie nicht kippen.
-- Bis 75 % vom Schwebegas bleibt sie in jeder Schräglage auf der Kugel sitzen. Mit 90 % hebt sie ab etwa 26° ab und reibt an Gabel und Riegel.
+- Mit 75 bis 80 % vom Schwebegas sitzt sie in jeder Schräglage sicher auf der Kugel. Bei 90 % wird es stark gekippt knapp, bei 100 % schwebt sie fast und reibt an Gabel und Riegel.
 - In [`firmware/include/konfig.h`](../firmware/include/konfig.h) `LAGERUNG` auf `LAGERUNG_KUGEL` stellen. Dann passen die Startwerte der Regler.

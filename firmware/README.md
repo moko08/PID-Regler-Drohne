@@ -39,15 +39,17 @@ Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`:
 - START geht erst, wenn die Drohne eine halbe Sekunde ruhig war und der Akku über 3,5 V hat.
 - Oben rechts lässt sich die Seite auf „Dunkel“ stellen. Der Browser merkt sich das.
 - Alle Reglerwerte gelten sofort. „Speichern“ behält sie nach dem Ausschalten.
-- Eingestellt sind 75 % vom Schwebegas. Darüber geht das Gas nie, auch nicht bei wildem Schwingen. So bleibt die Drohne auch bei der Kugel in jeder Schräglage sitzen.
-- Die Grenze lässt sich auf 80 oder 90 % stellen. Mit 90 % hebt sie bei der Kugel aber ab etwa 26° ab und reibt an Gabel und Riegel.
-- Das Schwebegas ist zuerst nur geschätzt (45 %). Nach dem ersten ruhigen Schweben „Schwebegas merken“ drücken.
+- Das Gas stellt man in % vom Schwebegas ein, von 0 bis 100. Die Knöpfe 75, 80 und 90 % setzen nur den Regler. Beim Einschalten sind es 75 %.
+- Mit 75 bis 80 % sitzt die Drohne auch bei der Kugel in jeder Schräglage sicher. Bei 90 % wird es stark gekippt knapp, bei 100 % schwebt sie fast und reibt an Gabel und Riegel.
+- Das Schwebegas ist zuerst nur geschätzt: 70 % Motorgas. Die Drohne wiegt 55 bis 60 g, ein Motor hebt mit 55-mm-Propeller höchstens etwa 25 g. Es können auch 60 oder 80 % sein. Nach dem ersten ruhigen Schweben „Schwebegas merken“ drücken.
 - Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, kein Akku angesteckt, Sensorfehler, Programm abgestürzt.
 
 ## Fliegen
 - Am Laptop auf „Fliegen“ stellen, dann am Handy START. Gas muss unten sein.
 - Mit dem iPad allein: auf „Fliegen“ stellen, „Hier mit Joysticks fliegen“ antippen, START. Zurück zu den Reglern geht es mit „Einstellungen“, sobald die Motoren aus sind.
-- Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas.
+- Linker Joystick: ganz unten = Motoren im Leerlauf, Mitte = Schwebegas, ganz oben = Vollgas. Zum Abheben über die Mitte schieben.
+- Lässt man ihn in der Luft los, geht er von selbst in die Mitte und die Drohne schwebt. Nach dem Landen ganz nach unten ziehen, dann bleibt er unten.
+- Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas. Sinkt oder steigt sie in der Mitte, ein paar Sekunden ruhig schweben und am Laptop „Schwebegas merken“ drücken.
 - Reißt die Verbindung ab, bleibt sie waagrecht und sinkt. Spätestens nach 5 Sekunden sind die Motoren aus.
 - Bei „Akku fast leer“ gleich landen. Sonst landet sie nach 10 Sekunden von selbst. Lenken geht dabei noch, Gas nicht.
 - STOPP schaltet sofort alles ab, sie fällt dann herunter.

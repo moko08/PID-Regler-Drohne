@@ -20,11 +20,12 @@ class Simulation {
   }
 
   void schritt(const float aus[4], float dt, bool flug) {       // aus: Motorgas 0 bis 1 in der Reihenfolge VL, VR, HL, HR
+    const float schwebe = START_SCHWEBEGAS / 100;
     static const float X[4] = {1, 1, -1, -1}, Y[4] = {1, -1, 1, -1}, DREH[4] = {1, -1, -1, 1}, KRAFT[2] = SIM_KRAFT, KIPPEN[2] = SIM_KIPPEN;
     if (flug != warFlug) { warFlug = flug; luft = false; hoehe = vz = w[0] = w[1] = w[2] = 0; u[0] = 0; u[1] = flug ? 0 : ANSCHLAG_S; u[2] = flug ? 1 : ANSCHLAG_C; }
-    float mx = 0, my = 0, mz = 0, summe = 0;
-    for (int i = 0; i < 4; i++) { f[i] += (aus[i] * spannung / 3.7f - f[i]) * dt / .04f; mx += Y[i] * f[i] / 4; my -= X[i] * f[i] / 4; mz += DREH[i] * f[i] / 4; summe += f[i] / 4; }
-    spannung = 4 - .3f * summe; schub = summe / (START_SCHWEBEGAS / 100);                       // 1 = schwebt
+    float mx = 0, my = 0, mz = 0, summe = 0, hub = 0;
+    for (int i = 0; i < 4; i++) { f[i] += (aus[i] * spannung / 3.7f - f[i]) * dt / .04f; float q = powf(f[i] / schwebe, 1.5f), k = q * schwebe / 6; mx += Y[i] * k; my -= X[i] * k; mz += DREH[i] * k; summe += f[i] / 4; hub += q / 4; }   // doppeltes Gas gibt fast dreimal so viel Schub
+    spannung = 4 - .3f * summe; schub = hub;                                                    // 1 = schwebt
     if (!flug || luft) {
       w[0] += (KRAFT[0] * (mx - .022f) + (flug ? 0 : KIPPEN[0] * u[1])) * dt;                    // auf dem Staender zieht das Gewicht die Drohne um
       w[1] += (KRAFT[1] * (my + .012f) - (flug ? 0 : KIPPEN[1] * u[0])) * dt;

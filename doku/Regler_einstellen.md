@@ -20,10 +20,10 @@ So verhält sich die Drohne damit im Firmware-Test (`pruefung/firmware`, mit sim
 
 | | Gimbal | Kugel |
 |---|---|---|
-| Sprung um 10°: Überschwingen | etwa 1–3 % | etwa 2 % |
-| Sprung um 20°: Überschwingen | etwa 7–8 % | etwa 8 % |
-| Ausgeregelt nach (10° / 20°) | 0,16 s / 0,28 s | 0,15 s / 0,27 s |
-| Störstoß lenkt aus | 3,3° | 4,0° |
+| Sprung um 10°: Überschwingen | etwa 2–3 % | etwa 3 % |
+| Sprung um 20°: Überschwingen | etwa 8–10 % | etwa 9–10 % |
+| Ausgeregelt nach (10° / 20°) | 0,15 s / 0,28 s | 0,13 s / 0,27 s |
+| Störstoß lenkt aus | 3,1° | 3,8° |
 
 An der echten Drohne muss man sicher nachstellen.
 

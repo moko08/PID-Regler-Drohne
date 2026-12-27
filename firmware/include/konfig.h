@@ -42,7 +42,8 @@
 #define PIN_SUMMER_MASSE 39
 
 // Startwerte. Was am Laptop gespeichert wird, geht vor
-#define START_SCHWEBEGAS 45.0f           // Motorgas in %, bei dem die Drohne schwebt (geschaetzt, bitte messen)
+#define START_SCHWEBEGAS 70.0f           // Motorgas in %, bei dem die Drohne schwebt. Geschaetzt: 55 bis 60 g, ein Motor hebt hoechstens 25 g. Im ersten Flug messen
+#define START_GAS        75.0f           // Gas am Pruefstand in % vom Schwebegas
 // Reglerwerte: Winkel-P, dann P, I, D des Drehratenreglers (aus der Simulation)
 #if LAGERUNG == LAGERUNG_GIMBAL
 #define START_PRUEFSTAND {10.0f, 0.105f, 1.4f, 0.004f}

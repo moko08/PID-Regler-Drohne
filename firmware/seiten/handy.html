@@ -48,7 +48,7 @@ body:not(.tablet) .nurtab,body.ganz .vollbild{display:none}
 <body>
 <div class="app zu" id="app">
   <div class="kopfz"><span><i></i><b id="vb">Keine Verbindung</b></span><span id="mh" role="status"></span><div class="re"><div class="modus nurtab" role="group" aria-label="Betriebsart"><button id="mP" aria-pressed="true">Prüfstand</button><button id="mF" aria-pressed="false">Fliegen</button></div><button class="nurtab" id="ein">Einstellungen</button><button class="vollbild">Vollbild</button><span>Akku <b id="akku">–</b></span></div></div>
-  <div class="feld"><div class="kn" id="kL"><div></div></div><span>Gas und Drehen</span></div>
+  <div class="feld"><div class="kn" id="kL"><div></div></div><span>Gas und Drehen, Mitte = Schweben</span></div>
   <div class="mitte"><div class="z"><span id="fz">Gesperrt</span><small id="fg"></small></div><button id="fs" disabled>START</button><button class="stop" id="fx">STOPP</button></div>
   <div class="feld"><div class="kn" id="kR"><div></div></div><span>Vor, zurück, links, rechts</span></div>
 </div>
@@ -59,9 +59,10 @@ const $=q=>document.querySelector(q),de=(x,n)=>x.toLocaleString('de-DE',{minimum
 const TABLET=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)>=600,APFEL=/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;   // am Handy nur Joysticks, am Tablet auch umschalten und einstellen
 document.body.classList.toggle('tablet',TABLET);
 let ws=null,D=null,letzte=0,altNr=null,altZ=0,meldBis=0,meldText='';
-const X={re:0,vor:0,gas:0,dreh:0},offen=()=>ws&&ws.readyState===1,sofort=t=>{if(offen())ws.send(t)};
+const X={re:0,vor:0,y:-1,dreh:0},offen=()=>ws&&ws.readyState===1,sofort=t=>{if(offen())ws.send(t)};
+const gas=()=>{const s=(D?D.sg:70)/100,y=tot(X.y,.06),u=-y;return y<0?s*(1-u*(.35+.65*u*u)):s+y*(1-s)};   // linker Joystick: unten 0, Mitte Schwebegas, oben Vollgas; nahe der Mitte fein
 const frei=()=>D&&D.m===1,fliegt=()=>D&&(D.z===1||D.z===2);
-setInterval(()=>{if(frei()&&!document.hidden)sofort(`j ${X.re.toFixed(3)} ${X.vor.toFixed(3)} ${X.gas.toFixed(3)} ${X.dreh.toFixed(3)}`)},40);
+setInterval(()=>{if(frei()&&!document.hidden)sofort(`j ${X.re.toFixed(3)} ${X.vor.toFixed(3)} ${gas().toFixed(3)} ${X.dreh.toFixed(3)}`)},40);
 setInterval(()=>{if(performance.now()-letzte>1500){netz(false);verbinde()}},700);
 function verbinde(){
   if(ws&&ws.readyState===0&&performance.now()-letzte<4000)return;
@@ -73,22 +74,24 @@ function netz(da){document.body.classList.toggle('weg',!da);$('#vb').textContent
 function status(d){
   D=d;netz(true);document.title=d.name.replaceAll('-',' ');$('#akku').textContent=d.u>2.5?de(d.u,1)+' V':'fehlt';
   if(altNr!==null&&d.nr!==altNr){meldText=d.t;meldBis=performance.now()+4000}altNr=d.nr;
-  if((altZ===1||altZ===2)&&d.z===0||d.m!==1)loslassen();altZ=d.z;
+  if((altZ===1||altZ===2)&&d.z===0||d.m!==1)loslassen();else if(!halt&&d.bo&&X.y>-1)linksLos();altZ=d.z;
   $('#mh').textContent=performance.now()<meldBis?meldText:d.m===1&&!d.z?d.h:'';bild();
 }
 function bild(){const f=frei(),an=fliegt();$('#app').classList.toggle('zu',!f);$('#fz').textContent=!D?'Keine Verbindung':!f?'Gesperrt':D.z===2?'Landet':an?'Fliegt':'Bereit';
-  $('#fg').textContent=!D?'WLAN der Drohne auswählen':f?`Gas ${de(X.gas*100,0)} %`:TABLET?'Oben auf „Fliegen“ stellen':'Am Laptop oder Tablet auf „Fliegen“ stellen';$('#fs').disabled=!f||an||X.gas>.02||!!D.h;
+  $('#fg').textContent=!D?'WLAN der Drohne auswählen':f?`Gas ${de(gas()*100,0)} %`:TABLET?'Oben auf „Fliegen“ stellen':'Am Laptop oder Tablet auf „Fliegen“ stellen';$('#fs').disabled=!f||an||gas()>.02||!!D.h;
   $('#mP').setAttribute('aria-pressed',!!D&&!f);$('#mF').setAttribute('aria-pressed',!!f);$('#mP').disabled=$('#mF').disabled=!D||D.z!==0;$('#ein').disabled=!!an}
+const tot=(x,b)=>Math.abs(x)<b?0:(x-Math.sign(x)*b)/(1-b);                       // kleine Zittereien um die Mitte zählen nicht
 function knopf(id,x,y){const k=$(id+' div');k.style.left=50+x*33+'%';k.style.top=50-y*33+'%'}
-function loslassen(){X.re=X.vor=X.gas=X.dreh=0;knopf('#kL',0,-1);knopf('#kR',0,0)}
-const tot=(x,b)=>Math.abs(x)<b?0:(x-Math.sign(x)*b)/(1-b);                       // kleine Zittereien am Rand zählen nicht
+function loslassen(){X.re=X.vor=X.dreh=0;X.y=-1;knopf('#kL',0,-1);knopf('#kR',0,0)}
+let halt=false;                                                                  // Finger am linken Joystick
+function linksLos(){X.y=fliegt()&&!D.bo?0:-1;X.dreh=0;knopf('#kL',0,X.y)}          // in der Luft zurück auf Schweben, am Boden bleibt er unten
 for(const id of ['#kL','#kR']){const el=$(id),links=id==='#kL';let finger=null;
   const zug=e=>{if(e.pointerId!==finger)return;const r=el.getBoundingClientRect();let x=((e.clientX-r.left)/r.width*2-1)/.66,y=(1-(e.clientY-r.top)/r.height*2)/.66;
-    if(links){x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));X.gas=(y+1)/2;X.dreh=tot(x,.25);knopf(id,x*.75,y)}
+    if(links){x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));X.y=y;X.dreh=tot(x,.25);knopf(id,x*.75,y)}
     else{const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;X.re=tot(x,.06);X.vor=tot(y,.06);knopf(id,x,y)}bild()};
-  el.onpointerdown=e=>{if(!frei()||finger!==null)return;finger=e.pointerId;el.setPointerCapture(e.pointerId);zug(e)};
+  el.onpointerdown=e=>{if(!frei()||finger!==null)return;finger=e.pointerId;if(links)halt=true;el.setPointerCapture(e.pointerId);zug(e)};
   el.onpointermove=zug;
-  el.onpointerup=el.onpointercancel=e=>{if(e.pointerId!==finger)return;finger=null;if(links){X.dreh=0;knopf(id,0,X.gas*2-1)}else{X.re=X.vor=0;knopf(id,0,0)}}}   // Gas bleibt stehen, der rechte Joystick geht zurück
+  el.onpointerup=el.onpointercancel=e=>{if(e.pointerId!==finger)return;finger=null;if(links){halt=false;linksLos()}else{X.re=X.vor=0;knopf(id,0,0)}bild()}}
 /* ---- Vollbild: Android auf Knopfdruck, bei Apple nur als Symbol am Home-Bildschirm (dort beendet Wischen nach unten das Vollbild) */
 const ganz=()=>document.body.classList.toggle('ganz',!!document.fullscreenElement||!!navigator.standalone||matchMedia('(display-mode:standalone)').matches);
 const voll=()=>document.documentElement.requestFullscreen?.({navigationUI:'hide'}).then(()=>{if(!TABLET)return screen.orientation.lock('landscape')}).catch(()=>{});

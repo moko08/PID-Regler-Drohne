@@ -65,9 +65,8 @@ input[data-s]{background:linear-gradient(90deg,var(--spur) var(--a,50%),var(--ak
 .paar button,.achse button{flex:1;border:1px solid var(--line);background:var(--feld);border-radius:7px;padding:7px 8px}
 .paar button.voll{background:var(--akzent);color:var(--auf);border-color:var(--akzent)}
 .achse{display:flex;gap:8px} .achse button[aria-pressed=true]{border-color:var(--akzent);box-shadow:inset 0 0 0 1px var(--akzent);font-weight:650}
-.gas{position:relative;margin:30px 0 32px}
+.gas{position:relative;margin:30px 0 14px}
 .gas input{display:block}
-.gas .g{position:absolute;top:-8px;height:22px;width:2px;background:var(--stop)}
 .gas span{position:absolute;font-size:13px;color:var(--ink2);white-space:nowrap}
 .kz{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .kz section{padding:12px 16px}
@@ -130,8 +129,8 @@ body:not(.tablet) .nurtab{display:none}
     </section>
     <section class="ps">
       <h2>Gas</h2><p class="hin" style="margin:0">in % vom Schwebegas</p>
-      <div class="gas"><input type="range" id="gas" min="0" max="100" value="70" aria-label="Gas"><div class="g" id="gg"></div><span id="gt" style="top:-27px"></span><span id="gl" style="top:16px"></span></div>
-      <div class="hin" style="margin:10px 0 4px">Grenze</div><div class="paar" style="margin-top:0"><button data-g="75">75 %</button><button data-g="80">80 %</button><button data-g="90">90 %</button></div>
+      <div class="gas"><input type="range" id="gas" min="0" max="100" value="75" aria-label="Gas"><span id="gt" style="top:-27px"></span></div>
+      <div class="paar" style="margin-top:0"><button data-g="75">75 %</button><button data-g="80">80 %</button><button data-g="90">90 %</button></div>
       <label class="feldz">Schwebegas in % Motorgas<input type="number" id="schwebe" min="10" max="90" step="0.5"></label>
       <p class="hin" id="gem" style="margin:6px 0 0"></p>
       <div class="paar"><button id="merk">Schwebegas merken</button></div>
@@ -142,7 +141,7 @@ body:not(.tablet) .nurtab{display:none}
       <div class="paar nurtab"><button class="voll" id="joy">Hier mit Joysticks fliegen</button></div>
     </section>
     <section class="fl">
-      <h2>Schwebegas</h2><p class="hin">Ein paar Sekunden ruhig schweben, dann merken. Am Prüfstand zählt die Gasgrenze davon.</p>
+      <h2>Schwebegas</h2><p class="hin">Ein paar Sekunden ruhig schweben, dann merken. Danach stimmt auch die Mitte vom Joystick.</p>
       <div class="w" id="gem2">–</div>
       <div class="paar"><button class="voll" id="merk2">Schwebegas merken</button></div>
     </section>
@@ -207,7 +206,7 @@ function verbinde(){
 function netz(da){document.body.classList.toggle('weg',!da);$('#vb').textContent=da?'Verbunden':'Keine Verbindung';if(!da){D=null;S.R.er=S.N.er=null}}
 /* ---- Bedienfelder */
 const V={wP:0,P:0,I:0,D:0},AN={wP:true,P:true,I:true,D:true},NAMEN=['wP','P','I','D'];
-let achse='R',angehalten=false,grenze=75,gasSoll=0,schwebe=45;
+let achse='R',angehalten=false,gasSoll=0,schwebe=70;
 const REGLER={wP:['#rA','P','var(--akzent)',100,.1,1],P:['#rR','P','var(--p)',.5,.001,3],I:['#rR','I','var(--i)',10,.01,2],D:['#rR','D','var(--d)',.02,.0001,4]};
 const fuell=r=>r.style.setProperty('--v',(r.value-r.min)/(r.max-r.min)*100+'%');
 for(const k in REGLER){const [z,n,c,b,s,st]=REGLER[k];
@@ -223,8 +222,8 @@ const neueAchse=()=>({soll:0,buf:[],er:null}),S={R:neueAchse(),N:neueAchse()};
 function setzeSoll(k,v){if(v===S[k].soll)return;S[k].soll=v;sende('soll'+k,`soll ${k} ${v}`);sollbild()}
 function sollbild(){for(const k of ['R','N']){const e=$(`[data-s=${k}]`),v=(S[k].soll+20)*2.5;e.value=S[k].soll;e.style.setProperty('--a',Math.min(50,v)+'%');e.style.setProperty('--b',Math.max(50,v)+'%');$(`[data-w=${k}]`).textContent=de(S[k].soll,0)+'°'}
   $('#sprung').textContent=S[achse].soll===10?'Sprung auf 0°':'Sprung auf 10°'}
-function gasbild(){const g=$('#gas');if(gasSoll>grenze)gasSoll=grenze;g.value=gasSoll;g.style.setProperty('--v',g.value+'%');$('#gg').style.left=grenze+'%';$('#gt').textContent=`${de(gasSoll,0)} % (Motorgas ${de(gasSoll*schwebe/100,0)} %)`;
-  $('#gl').textContent=`Grenze ${grenze} %`;$('#gl').style.left=`calc(${grenze}% - 78px)`;alle('[data-g]').forEach(b=>b.classList.toggle('voll',+b.dataset.g===grenze))}
+function gasbild(){const g=$('#gas');g.value=gasSoll;g.style.setProperty('--v',g.value+'%');$('#gt').textContent=`${de(gasSoll,0)} % (Motorgas ${de(gasSoll*schwebe/100,0)} %)`;
+  alle('[data-g]').forEach(b=>b.classList.toggle('voll',+b.dataset.g===Math.round(gasSoll)))}
 /* ---- Zustand der Drohne */
 let altNr=null,altZ=0,meldBis=0,meldText='';
 function status(d){
@@ -232,7 +231,7 @@ function status(d){
   document.title=$('#name').textContent=d.name.replaceAll('-',' ');document.body.classList.toggle('flug',flug);$('#mP').setAttribute('aria-pressed',!flug);$('#mF').setAttribute('aria-pressed',flug);
   NAMEN.forEach((k,n)=>{if(fremd(k))zeige(k,d.w[n]);if(fremd('an'+k)&&AN[k]!==!!d.an[n]){AN[k]=!!d.an[n];anteil(k)}});
   ['R','N'].forEach((k,n)=>{if(fremd('soll'+k)&&S[k].soll!==d.s[n])S[k].soll=d.s[n]});sollbild();
-  if(fremd('gas')){gasSoll=d.gas;grenze=d.gr}if(fremd('schwebe')){schwebe=d.sg;if(document.activeElement!==$('#schwebe'))$('#schwebe').value=+(+schwebe).toFixed(1)}gasbild();
+  if(fremd('gas'))gasSoll=d.gas;if(fremd('schwebe')){schwebe=d.sg;if(document.activeElement!==$('#schwebe'))$('#schwebe').value=+(+schwebe).toFixed(1)}gasbild();
   $('#akku').textContent=d.u>2.5?de(d.u,2)+' V':'fehlt';$('#mot').textContent=['aus','ein','landet','Test'][d.z];
   $('#start').disabled=an||flug||!!d.h;$('#save').disabled=!!d.fest;$('#save').textContent=d.fest?'Gespeichert':'Speichern';
   alle('.nuraus').forEach(b=>b.disabled=an);$('#merk').disabled=$('#merk2').disabled=!(d.gem>0);
@@ -282,9 +281,9 @@ function zeichne(){
 /* ---- Knöpfe */
 alle('[data-s]').forEach(e=>e.oninput=()=>setzeSoll(e.dataset.s,+e.value));
 $('#waag').onclick=()=>{setzeSoll('R',0);setzeSoll('N',0)};
-$('#gas').oninput=e=>{gasSoll=Math.min(grenze,+e.target.value);sende('gas','gas '+gasSoll);gasbild()};
-alle('[data-g]').forEach(b=>b.onclick=()=>{grenze=+b.dataset.g;frisch.gas=performance.now();sofort('grenze '+grenze);gasbild()});
-$('#schwebe').onchange=e=>{schwebe=Math.min(90,Math.max(10,+e.target.value||45));e.target.value=schwebe;sende('schwebe','schwebe '+schwebe);gasbild()};
+const setzeGas=v=>{gasSoll=v;sende('gas','gas '+v);gasbild()};
+$('#gas').oninput=e=>setzeGas(+e.target.value);alle('[data-g]').forEach(b=>b.onclick=()=>setzeGas(+b.dataset.g));
+$('#schwebe').onchange=e=>{schwebe=Math.min(90,Math.max(10,+e.target.value||70));e.target.value=schwebe;sende('schwebe','schwebe '+schwebe);gasbild()};
 $('#merk').onclick=$('#merk2').onclick=()=>sofort('merken');
 alle('[data-a]').forEach(b=>b.onclick=()=>{achse=b.dataset.a;alle('[data-a]').forEach(c=>c.setAttribute('aria-pressed',c===b));sollbild();zeichne()});
 $('#sprung').onclick=()=>setzeSoll(achse,S[achse].soll===10?0:10);

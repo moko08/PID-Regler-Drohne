@@ -7,12 +7,13 @@
 Chip chip; TwoWire Wire; SPIClass SPI;
 struct Vek { double x=0,y=0,z=0; };
 struct Welt {
-  double K, KIPP, KY=170, TAU=.04, spannung=3.9, schwebe=.45; bool stab=true, fest=false; double last=-.022, lastN=.012;
+  double K, KIPP, KY=170, TAU=.04, spannung=3.9, schwebe=.70; bool stab=true, fest=false; double last=-.022, lastN=.012;
   Vek u{0,0,1}, w, versatz{.03,-.05,.02}; double hoehe=0, vz=0, f[4]={0,0,0,0}, stoer=0; bool luft=false; std::deque<Vek> alt; std::mt19937 z{5}; std::normal_distribution<double> r{0,1};
-  double schub() const { return (f[0]+f[1]+f[2]+f[3])/4/schwebe; }                     // 1 = schwebt
+  double kraft(int i) const { return pow(f[i]/schwebe,1.5); }                          // Schub eines Motors, 1 = traegt sein Viertel
+  double schub() const { return (kraft(0)+kraft(1)+kraft(2)+kraft(3))/4; }             // 1 = schwebt
   void schritt(const float aus[4], double dt) {
     static const double X[4]={1,1,-1,-1}, Y[4]={1,-1,1,-1}, DREH[4]={1,-1,-1,1};        // VL, VR, HL, HR; Gegenmoment: Propeller im Uhrzeigersinn dreht die Drohne nach links
-    double mx=0,my=0,mz=0; for(int i=0;i<4;i++){ f[i]+=(aus[i]*spannung/3.7-f[i])*dt/TAU; mx+=Y[i]*f[i]/4; my-=X[i]*f[i]/4; mz+=DREH[i]*f[i]/4; }
+    double mx=0,my=0,mz=0; for(int i=0;i<4;i++){ f[i]+=(aus[i]*spannung/3.7-f[i])*dt/TAU; double k=kraft(i)*schwebe/6; mx+=Y[i]*k; my-=X[i]*k; mz+=DREH[i]*k; }   // beim Schweben genau K je Motorgas
     bool frei=stab||luft; if(fest){w={0,0,0};} else if(frei){
       Vek a{K*(mx+last)+(stab?KIPP*u.y:0)+stoer, K*(my+lastN)-(stab?KIPP*u.x:0), KY*mz-(w.z*.4)};
       w.x+=a.x*dt; w.y+=a.y*dt; w.z+=a.z*dt;

@@ -105,7 +105,7 @@ static void schicke(Kunde& k, httpd_ws_type_t art, const void* p, size_t n) {
 }
 static std::atomic<bool> sendetGerade{false};
 static void sende(void*) {
-  static uint32_t gesendet = 0, statusZeit = 0; static uint16_t alteNr = 0; static uint8_t puffer[4 + 10 * sizeof(Probe)]; static char text[720];
+  static uint32_t gesendet = 0, statusZeit = 0; static uint16_t alteNr = 0; static bool alterBoden = true; static uint8_t puffer[4 + 10 * sizeof(Probe)]; static char text[720];
   uint32_t bis = geschrieben; if (bis - gesendet > 40) gesendet = bis - 10;
   while (gesendet != bis) {
     uint32_t n = min<uint32_t>(10, bis - gesendet); memcpy(puffer, &gesendet, 4);
@@ -114,8 +114,8 @@ static void sende(void*) {
     gesendet += n;
   }
   Bild b = holeBild();
-  if (bildDa && (millis() - statusZeit >= 200 || b.meldungNr != alteNr)) {
-    statusZeit = millis(); alteNr = b.meldungNr;
+  if (bildDa && (millis() - statusZeit >= 200 || b.meldungNr != alteNr || b.amBoden != alterBoden)) {
+    statusZeit = millis(); alteNr = b.meldungNr; alterBoden = b.amBoden;
     for (Kunde& k : kunden) if (k.fd >= 0) {
       int n = statusText(text, sizeof text, b, titel, k.nr);
       if (n > 0 && n < (int)sizeof text) schicke(k, HTTPD_WS_TYPE_TEXT, text, n);

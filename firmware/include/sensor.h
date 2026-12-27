@@ -26,6 +26,8 @@ class Sensor {
     return false;
   }
 
+  void schlaf() { if (da) setze(0x6B, 0x40); da = false; }              // Sensor braucht fast keinen Strom mehr, start() weckt ihn
+
   Messung lies() {
     Messung m = {}; uint8_t b[14];
     if (!da || !hole(0x3B, b, 14)) return m;

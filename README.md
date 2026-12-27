@@ -29,12 +29,12 @@ Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhalte
 |---|---|---|
 | | ![Lagerung A](bilder/Kugel_Ansicht.png) | ![Lagerung B](bilder/Gimbal_gekippt.png) |
 | Prinzip | Stahlkugel 4 mm in einer Pfanne | 4 Skate-Lager 608 (8 x 22 x 7 mm), je Achse eigene Lager |
-| Bewegung | alle drei Richtungen, Anschlag bei etwa 36° | alle drei Richtungen, bis 40° geprüft |
-| Kippendes Gewicht | 64 g | 76 g beim Rollen, 98 g beim Nicken |
+| Bewegung | alle drei Richtungen, Anschlag bei etwa 36° | alle drei Richtungen, Anschlag bei etwa 35° |
+| Kippendes Gewicht | 64 g | 78 g beim Rollen, 100 g beim Nicken |
 | Reibung | 0,06–0,13 mNm | 0,08–0,16 mNm, nur ausgewaschen und geölt |
 | Rollen und Nicken | fast gleich | leicht verschieden, ein Satz Werte reicht |
-| Druckteile | 4 | 10 |
-| Dazu kaufen | 1 Stahlkugel | 4 Lager, 5 Einschmelzgewinde, 5 Schrauben |
+| Druckteile | 4 | 7 |
+| Dazu kaufen | 1 Stahlkugel | 4 Lager, 3 Einschmelzgewinde, 4 Schrauben, 1 Scheibe |
 | Sicherung | Gabel und Riegel | Schrauben, kann nicht abheben |
 
 **Empfehlung: mit der Kugel anfangen.** Sie ist leichter, schneller gebaut und regelt gleich gut. Der Gimbal lohnt sich, wenn die Kugel in der Praxis Probleme macht oder die Drohne ganz fest gehalten werden soll.
@@ -54,7 +54,7 @@ Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhalte
 | `doku/` | die zwei Lagerungen, Regler einstellen |
 | `firmware/` | Programm für den ESP32-S3 (PlatformIO) mit Laptop- und Handy-Seite |
 | `platine/` | Schaltplan, Bestückungsplan, Platine im EAGLE-Format, Lötanleitung |
-| `fertigung/` | Stückliste, Gerber und Druckdateien |
+| `fertigung/` | Stückliste, Gerber, Druckdateien, Werkstattblatt für Welle und Fuß |
 | `mechanik/` | STEP-Dateien zum Weiterbearbeiten |
 | `pruefung/` | Firmware-Test am PC und Simulation der beiden Lagerungen |
 | `bilder/` | Bilder |
@@ -68,7 +68,7 @@ Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhalte
 | Motoren | 4x 720 mit Bürsten, Propeller 55 mm |
 | Akku | 1S LiPo, Laden über USB-C |
 | Regeltakt | 1000 Mal pro Sekunde |
-| Stab | 10 mm |
+| Ständer | Metallwelle 10 mm mit Blechfuß 150 x 150 mm |
 
 ## Haftung
 

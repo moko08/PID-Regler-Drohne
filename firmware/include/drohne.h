@@ -41,6 +41,8 @@ class Drohne {
  public:
   Daten daten = {KENNUNG, START_PRUEFSTAND, START_FLIEGEN, START_SCHWEBEGAS, 75, 75, 0, 0};
   float akku = 0;                        // Volt, geglaettet
+  float akkuSofort = 99;                 // Volt, letzte Messung; 99 = nicht bekannt
+  bool usb = false;                      // haengt am USB eines Computers
 
   void laden(const Daten& d) {
     if (d.kennung != KENNUNG) return;
@@ -53,7 +55,7 @@ class Drohne {
   void takt(const Messung& m, float dt, uint32_t ms, float aus[4]) {
     jetzt = ms;
     if (m.ok) { letzteMessung = ms; sensorOk = true; ruheSuchen(m); }
-    else if (ms - letzteMessung > 20) { sensorOk = false; if (laeuft()) stoppe("Sensor antwortet nicht: Motoren aus"); }
+    else if (ms - letzteMessung > 20) { sensorOk = false; if (zustand != AUS) stoppe("Sensor antwortet nicht: Motoren aus"); }
     if (m.ok) {
       for (int i = 0; i < 3; i++) rate[i] = (&m.gx)[i] - versatz[i];
       lage.rechne(rate[0], rate[1], rate[2], m.ax, m.ay, m.az, dt, !laeuft() ? 0.15f : modus == FLIEGEN ? 10.0f : 2.0f);
@@ -61,11 +63,12 @@ class Drohne {
       nullpunktMessen();
       if (laeuft()) regle(dt); else if (zustand == MOTORTEST) motortest(); else ruhen();
     }
-    if (akku > 0.5f && akku < AKKU_LEER) { if (!leerSeit) leerSeit = ms | 1; } else leerSeit = 0;
+    if (akku > 0.5f && akku < AKKU_LEER) { if (!leerSeit) leerSeit = ab(ms); } else leerSeit = 0;
     if (leerSeit && ms - leerSeit > 3000) {
       if (zustand == AN && modus == PRUEFSTAND) stoppe("Akku leer: Motoren aus");
-      else if (zustand == AN && !landenWegenAkku) { landenWegenAkku = true; melde("Akku fast leer: sofort landen"); }
+      else if (zustand == AN && !landenWegenAkku) { landenWegenAkku = true; warnZeit = ms; melde("Akku fast leer: sofort landen"); }
     }
+    akkuFehlt(dt); akkuSchonen();
     ausgleich = akku > 2.5f ? begrenze(AKKU_NENN / akku, .85f, 1.2f) : 1;   // voller Akku: weniger Tastgrad, damit gleiches Gas gleich viel schiebt
     for (int i = 0; i < 4; i++) aus[i] = begrenze(motor[i] * ausgleich, 0, 1);
   }
@@ -110,6 +113,10 @@ class Drohne {
   }
 
   bool laeuft() const { return zustand == AN || zustand == LANDET; }
+  bool motorenAn() const { return zustand != AUS; }                   // auch beim Motortest
+  bool testet() const { return zustand == MOTORTEST; }
+  bool abschalten() const { return ausSeit && jetzt - ausSeit > 30000; }   // Akku leer: Chip soll schlafen gehen
+  void hinweis(const char* t, uint32_t zufall) { meldungNr = 1000 + zufall % 60000; melde(t); }     // Meldung gleich nach dem Einschalten; offene Seiten zeigen sie nur bei einer neuen Nummer
   void probe(Probe& p) const {
     for (int a = 0; a < 2; a++) {
       const DrehratenRegler& g = regler[a]; const float v[5] = {soll_[a] / GRAD * 100, ist[a] / GRAD * 100, g.aP * 1000, g.aI * 1000, g.aD * 1000};
@@ -124,6 +131,7 @@ class Drohne {
   }
 
   static constexpr float AKKU_NENN = 3.7f, AKKU_START = 3.50f, AKKU_LEER = 3.10f;   // Volt
+  static constexpr float AKKU_AUS = 3.20f, AKKU_WACH = 3.35f, AKKU_FEHLT = 2.70f;           // im Stand: abschalten, wieder einschalten; beim Anlaufen: kein Akku da
   static constexpr float MAXWERT[4] = {100, 0.5f, 10, 0.02f};
 
  private:
@@ -133,9 +141,9 @@ class Drohne {
   float soll[2] = {0, 0}, soll_[2] = {0, 0}, ist[2] = {0, 0}, rate[3] = {0, 0, 0}, versatz[3] = {0, 0, 0}, motor[4] = {0, 0, 0, 0};
   float ausgleich = 1, gasIst = 0, gasMittel = 0, gemessen = 0, schwebeMittel = 0, schwebeZeit = 0, stick[4] = {0, 0, 0, 0};   // Stick: rechts, vor, Gas, nach rechts drehen
   int bediener = -1, testMotor = 0;
-  uint32_t jetzt = 0, lebt = 0, stickZeit = 0, letzteMessung = 0, landeStart = 0, testBis = 0, leerSeit = 0, stossBis[2] = {0, 0}, drehSeit = 0;
+  uint32_t jetzt = 0, lebt = 0, stickZeit = 0, letzteMessung = 0, landeStart = 0, testBis = 0, leerSeit = 0, stossBis[2] = {0, 0}, drehSeit = 0, warnZeit = 0, ausSeit = 0, einbruchSeit = 0; float anlaufZeit = 0;
   Schwinger schwingU[2], schwingW[2]; int stickKunde = -1;
-  bool sensorOk = false, ruhe = false, gespeichert = true, landenWegenAkku = false, nullMisst = false;
+  bool sensorOk = false, ruhe = false, gespeichert = true, landenWegenAkku = false, akkuLandung = false, nullMisst = false;
   int nullN = 0; float nullSumme[2] = {0, 0};
   int ruheN = 0; float rMin[3], rMax[3], rSumme[3];
   const char* meldung = ""; uint16_t meldungNr = 0, sichernNr = 0;
@@ -145,18 +153,31 @@ class Drohne {
   static void pruefe(Werte& w) { for (int i = 0; i < 4; i++) wertVon(w, i) = gueltig(wertVon(w, i), 0, MAXWERT[i], 0); }
   static bool zahl(const char* s, float& x) { char* e; float v = strtof(s, &e); if (e == s || !(v > -1e6f && v < 1e6f)) return false; x = v; return true; }
   static int welcher(const char* s, const char** rest) { static const char* const N[4] = {"wP ", "P ", "I ", "D "}; for (int i = 0; i < 4; i++) if (!strncmp(s, N[i], strlen(N[i]))) { *rest = s + strlen(N[i]); return i; } return -1; }
+  static uint32_t ab(uint32_t t) { return t ? t : 1; }                 // Startzeit merken; 0 heisst: laeuft nicht
   void melde(const char* t) { meldung = t; meldungNr++; }
   void geaendert() { gespeichert = false; }
   void sichern(const char* t) { gespeichert = true; sichernNr++; melde(laeuft() ? "Wird nach STOPP gespeichert" : t); }
 
   void stoppe(const char* grund) {
-    zustand = AUS; bediener = -1; ruhen(); landenWegenAkku = false;
+    zustand = AUS; bediener = -1; ruhen(); landenWegenAkku = akkuLandung = false;
     if (grund) melde(grund);
   }
   void ruhen() { for (float& m : motor) m = 0; for (auto& r : regler) r.null(); drehen.null(); gasIst = 0; soll_[0] = soll[0] * GRAD; soll_[1] = soll[1] * GRAD; }
 
   static float stufe(float x) { return x > 85 ? 90 : x > 77 ? 80 : 75; }      // Gasgrenze: 75, 80 oder 90 %. Bis 75 % sitzt die Drohne in jeder Schraeglage auf der Kugel
+  void akkuFehlt(float dt) {             // am USB zeigt die Messung auch ohne Akku rund 4 V. Unter Last bricht sie dann sofort ein
+    if (!laeuft() || anlaufZeit > 2) { einbruchSeit = 0; return; }
+    if (gasIst > .15f) anlaufZeit += dt;
+    if (akkuSofort >= AKKU_FEHLT) { einbruchSeit = 0; return; }
+    if (!einbruchSeit) einbruchSeit = ab(jetzt);
+    if (jetzt - einbruchSeit >= 25) stoppe("Kein Akku angesteckt oder Akku zu schwach");
+  }
+  void akkuSchonen() {                   // Motoren aus und Akku fast leer: nach 30 Sekunden abschalten, sonst saugt das WLAN ihn ganz leer
+    if (zustand != AUS || usb || akku < 2.5f || akku > AKKU_AUS + (ausSeit ? .05f : 0)) ausSeit = 0;
+    else if (!ausSeit) ausSeit = ab(jetzt);
+  }
   const char* hindernis() const {        // nullptr = START ist frei
+    if (ausSeit) return "Akku leer: schaltet gleich ab";
     if (!sensorOk) return "Sensor antwortet nicht";
     if (!ruhe) return "Drohne kurz ruhig halten";
     if (akku < 2.5f) return "Kein Akku angesteckt";
@@ -169,7 +190,7 @@ class Drohne {
     if (const char* h = hindernis()) { melde(h); return; }
     if (modus == FLIEGEN && (kunde != stickKunde || jetzt - stickZeit > 500)) { melde("Zum Fliegen am Handy starten"); return; }
     if (modus == FLIEGEN && stick[2] > .02f) { melde("Gas ganz nach unten"); return; }
-    ruhen(); bediener = kunde; lebt = stickZeit = jetzt; zustand = AN; gasMittel = schwebeZeit = 0; drehSeit = 0; stossBis[0] = stossBis[1] = 0;
+    ruhen(); bediener = kunde; lebt = stickZeit = jetzt; zustand = AN; gasMittel = schwebeZeit = anlaufZeit = 0; drehSeit = 0; stossBis[0] = stossBis[1] = 0;
     for (int a = 0; a < 2; a++) { schwingU[a].null(jetzt); schwingW[a].null(jetzt); }
     melde("");
   }
@@ -201,6 +222,10 @@ class Drohne {
   }
   void motortest() { ruhen(); if ((int32_t)(jetzt - testBis) >= 0) { zustand = AUS; return; } motor[testMotor] = .15f; }
 
+  void lenken(float dt, float& drehSoll) {
+    drehSoll = -stick[3] * 150 * GRAD;
+    for (int a = 0; a < 2; a++) { float s = (a ? -stick[1] : stick[0]) * 20 * GRAD; soll_[a] += (s - soll_[a]) * dt / (.05f + dt); }
+  }
   void regle(float dt) {
     Werte w; float drehSoll = 0;
     if (modus == PRUEFSTAND) {
@@ -213,14 +238,15 @@ class Drohne {
       w = daten.fliegen;
       if (fabsf(ist[0]) > 70 * GRAD || fabsf(ist[1]) > 70 * GRAD) return stoppe("Umgekippt: Motoren aus");
       if (zustand == AN && jetzt - stickZeit > 500) { zustand = LANDET; landeStart = jetzt; melde("Verbindung weg: Drohne landet"); }
-      else if (zustand == LANDET && bediener >= 0 && jetzt - stickZeit < 200) { zustand = AN; melde("Verbindung wieder da"); }
+      else if (zustand == AN && landenWegenAkku && leerSeit && jetzt - leerSeit > 3000 && jetzt - warnZeit > 10000) { zustand = LANDET; akkuLandung = true; landeStart = jetzt; melde("Akku leer: Drohne landet"); }
+      else if (zustand == LANDET && !akkuLandung && bediener >= 0 && jetzt - stickZeit < 200) { zustand = AN; melde("Verbindung wieder da"); }
       float ziel;
       if (zustand == LANDET) {
-        float t = (jetzt - landeStart) * .001f; ziel = gasMittel * (.92f - .1f * t); soll_[0] = soll_[1] = 0;
-        if (t > 5 || gasMittel < .15f) return stoppe("Verbindung weg: Motoren aus");
+        float t = (jetzt - landeStart) * .001f; ziel = gasMittel * (.92f - .1f * t);
+        if (akkuLandung && jetzt - stickZeit < 500) lenken(dt, drehSoll); else soll_[0] = soll_[1] = 0;     // bei leerem Akku kann man noch ausweichen
+        if (t > 5 || gasMittel < .15f) return stoppe(akkuLandung ? "Akku leer: Motoren aus" : "Verbindung weg: Motoren aus");
       } else {
-        ziel = stick[2]; drehSoll = -stick[3] * 150 * GRAD;
-        for (int a = 0; a < 2; a++) { float s = (a ? -stick[1] : stick[0]) * 20 * GRAD; soll_[a] += (s - soll_[a]) * dt / (.05f + dt); }
+        ziel = stick[2]; lenken(dt, drehSoll);
         gasMittel += (gasIst - gasMittel) * dt / (1 + dt); schwebenMessen(dt);
       }
       gasIst += begrenze(ziel - gasIst, -4 * dt, 4 * dt);
@@ -235,7 +261,7 @@ class Drohne {
       if ((int32_t)(stossBis[a] - jetzt) > 0) u[a] -= .25f;         // Stoerstoss: 40 ms lang falsches Gas
     }
     float ud = drehen.rechne(drehSoll - rate[2], {0, .1f, .1f, 0}, dt, .15f);
-    if (fabsf(rate[2]) > 600 * GRAD) { if (!drehSeit) drehSeit = jetzt | 1; if (jetzt - drehSeit > 700) return stoppe("Dreht sich zu schnell: Drehrichtung der Motoren prüfen"); } else drehSeit = 0;
+    if (fabsf(rate[2]) > 600 * GRAD) { if (!drehSeit) drehSeit = ab(jetzt); if (jetzt - drehSeit > 700) return stoppe("Dreht sich zu schnell: Drehrichtung der Motoren prüfen"); } else drehSeit = 0;
     motor[VL] = gasIst + u[0] + u[1] + ud; motor[VR] = gasIst - u[0] + u[1] - ud;
     motor[HL] = gasIst + u[0] - u[1] - ud; motor[HR] = gasIst - u[0] - u[1] + ud;
     float voll = 1 / ausgleich, hoch = 0, summe = 0;                 // hoechstes Gas, das der Akku gerade hergibt

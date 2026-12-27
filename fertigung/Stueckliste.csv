@@ -39,9 +39,13 @@ TP1 TP2;2;Testpunkte;;nicht bestuecken
 ;1;Antenne 2,4 GHz mit IPEX/U.FL-Stecker;;ohne sie kaum WLAN
 ;8;Magnet rund 5 x 2 mm;;je 1 in jeden Motorhalter und in jeden Becher
 ;1;Stahlkugel 4 mm;;nur Lagerung A: wird in den Stabkopf geklebt
-;1;Stab 10 mm;;fuer beide Lagerungen
+;1;Metallwelle, Rundstab 10 mm;126,8 mm lang;fuer beide Lagerungen, siehe Metallteile/Welle_und_Fuss.pdf
+;1;Blechfuss, Stahlblech 3 mm;150 x 150 mm;fuer beide Lagerungen, siehe Metallteile/Welle_und_Fuss.pdf
+;1;Linsenkopfschraube M6 x 12;;Fuss an die Welle
+;4;Gummifuss;mindestens 5 mm hoch;unter den Blechfuss kleben
 ;4;Skate-Lager 608 (am besten 608-2RS);8 x 22 x 7 mm;nur Lagerung B: Fett auswaschen, 1 Tropfen Oel
-;4;Einschmelzgewinde M2;3,2 x 4 mm;nur Lagerung B
-;4;Schraube M2 x 8;;nur Lagerung B
-;1;Einschmelzgewinde M3;5 x 5 mm;nur Lagerung B
-;1;Schraube M3 x 10;;nur Lagerung B: klemmt den Stab
+;3;Einschmelzgewinde M2;3,2 x 4 mm;nur Lagerung B
+;3;Schraube M2 x 8;;nur Lagerung B
+;1;Schraube M4 x 10;;nur Lagerung B: haelt das untere Lager auf der Welle
+;1;Grosse Scheibe M4;12 mm aussen, 1 mm dick;nur Lagerung B: unter die Schraube M4
+;2;Filament 1,75 mm;16 mm lang;nur Lagerung B: haelt das untere Lager im Topf am Buegel

@@ -4,6 +4,7 @@
 - `3D-Druck/gemeinsam/`: 4 Motorhalter, für beide Lagerungen
 - `3D-Druck/Variante_A_Kugel/`: Halter, Stabkopf, Gabel, Riegel. Anleitung: [Lagerung A](../doku/Lagerung_A_Kugel.md)
 - `3D-Druck/Variante_B_Gimbal/`: Gimbal mit 608er-Lagern. Anleitung: [Lagerung B](../doku/Lagerung_B_Gimbal.md)
+- [`Metallteile/Welle_und_Fuss.pdf`](Metallteile/Welle_und_Fuss.pdf): Maße für die Metallwelle und den Blechfuß, für beide Lagerungen
 
 Die Zahl am Anfang des Dateinamens sagt, wie oft man das Teil braucht. Eingestellt ist alles auf PLA und eine 0,4-mm-Düse.
 

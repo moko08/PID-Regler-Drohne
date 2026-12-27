@@ -25,8 +25,9 @@ Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Pas
 1. Am Laptop unten links „Erster Test“ aufklappen.
 2. Drohne kippen: rechte Seite runter = Rollen positiv, Nase hoch = Nicken positiv. Vorne ist die USB-Seite. Stimmt das nicht, `SENSOR_DREHUNG` in `include/konfig.h` ändern.
 3. Akku anstecken und jeden Motor einzeln testen: richtiger Platz, richtige Drehrichtung. Dreht er falsch herum, die zwei Litzen tauschen.
-4. Drohne auf eine ebene Fläche stellen, „Nullpunkt merken“.
-5. Erst dann Propeller drauf und auf den Prüfstand. Bei der Kugel mit eingeschobener Gabel **und** Riegel.
+4. Not-Aus prüfen: Laptop-Seite offen lassen, im Serial Monitor `absturz` eintippen und Enter drücken. Motor vorne links läuft an, das Programm bleibt absichtlich hängen. Der Motor muss nach einer Viertelsekunde stehen und die Drohne neu starten. Ist die Seite wieder verbunden, meldet sie „Programm abgestürzt“.
+5. Drohne auf eine ebene Fläche stellen, „Nullpunkt merken“.
+6. Erst dann Propeller drauf und auf den Prüfstand. Bei der Kugel mit eingeschobener Gabel **und** Riegel.
 
 ## Prüfstand
 - START geht erst, wenn die Drohne eine halbe Sekunde ruhig war und der Akku über 3,5 V hat.
@@ -35,14 +36,20 @@ Ohne `wlan_privat.h` läuft die Firmware auch, dann aber mit dem Platzhalter-Pas
 - Eingestellt sind 75 % vom Schwebegas. Darüber geht das Gas nie, auch nicht bei wildem Schwingen. So bleibt die Drohne auch bei der Kugel in jeder Schräglage sitzen.
 - Die Grenze lässt sich auf 80 oder 90 % stellen. Mit 90 % hebt sie bei der Kugel aber ab etwa 26° ab und reibt an Gabel und Riegel.
 - Das Schwebegas ist zuerst nur geschätzt (45 %). Nach dem ersten ruhigen Schweben „Schwebegas merken“ drücken.
-- Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, Sensorfehler.
+- Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, kein Akku angesteckt, Sensorfehler, Programm abgestürzt.
 
 ## Fliegen
 - Am Laptop auf „Fliegen“ stellen, dann am Handy START. Gas muss unten sein.
 - Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas.
 - Reißt die Verbindung ab, bleibt sie waagrecht und sinkt. Spätestens nach 5 Sekunden sind die Motoren aus.
+- Bei „Akku fast leer“ gleich landen. Sonst landet sie nach 10 Sekunden von selbst. Lenken geht dabei noch, Gas nicht.
 - STOPP schaltet sofort alles ab, sie fällt dann herunter.
 - Zum Fliegen gelten eigene Werte. „Werte vom Prüfstand nehmen“ übernimmt die eingestellten.
+
+## Akku
+- Laufen die Motoren nicht und hat der Akku unter 3,2 V, schaltet sich die Drohne nach 30 Sekunden ab. Am USB vom Computer bleibt sie an.
+- Danach schaut sie jede Minute kurz nach. Ist der Akku wieder über 3,35 V, geht sie von selbst an. RESET weckt sie sofort.
+- Ganz stromlos ist sie nur mit dem Schalter auf AUS.
 
 ## Lampen
 - Blau: blinkt = wartet auf Verbindung, an = verbunden

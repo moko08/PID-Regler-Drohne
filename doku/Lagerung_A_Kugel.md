@@ -16,7 +16,7 @@ Orange ist der Halter an der Drohne, grau der Stabkopf mit der Kugel. Gelb (Gabe
 | Riegel | 1 | `1x_Riegel.stl` |
 | Motorhalter mit Magnet | 4 | im Ordner `gemeinsam` |
 | Stahlkugel 4 mm | 1 | kaufen |
-| Stab 10 mm | 1 | kaufen |
+| Metallwelle mit Blechfuß | 1 | [Werkstattblatt](../fertigung/Metallteile/Welle_und_Fuss.pdf), ein einfacher Stab 10 mm geht auch |
 
 Die Druckdateien liegen in [`fertigung/3D-Druck/Variante_A_Kugel`](../fertigung/3D-Druck/Variante_A_Kugel).
 

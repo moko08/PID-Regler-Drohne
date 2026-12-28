@@ -20,7 +20,7 @@ Einfacher zu bauen ist die [Kugel](Lagerung_A_Kugel.md). Motorhalter, Magnete, W
 | Skate-Lager 608 | 4 | 8 x 22 x 7 mm, am besten 608-2RS (Gummidichtungen lassen sich heraushebeln) |
 | Einschmelzgewinde M2 mit Schraube M2 x 8 | 3 | Einsatz 3,2 x 4 mm |
 | Schraube M4 x 10 mit großer Scheibe | 1 | Scheibe 12 mm außen, hält das untere Lager auf der Welle |
-| Filament 1,75 mm | 2 | je 16 mm lang, als Sicherungsstifte |
+| Filament 1,75 mm | 2 | je 20 mm lang, als Sicherungsstifte (nach dem Einschieben bündig abschneiden) |
 | Metallwelle mit Blechfuß | 1 | [Werkstattblatt](../fertigung/Metallteile/Welle_und_Fuss.pdf), dort steht auch eine Lösung ohne Drehbank |
 
 Die Druckdateien liegen in [`fertigung/3D-Druck/Variante_B_Gimbal`](../fertigung/3D-Druck/Variante_B_Gimbal), das Modell zum Ändern ist [`mechanik/Gimbal_608.step`](../mechanik/Gimbal_608.step).

@@ -47,5 +47,5 @@ TP1 TP2;2;Testpunkte;;nicht bestuecken
 ;3;Schraube M2 x 8;;nur fuer den Gimbal
 ;1;Schraube M4 x 10;;nur fuer den Gimbal: haelt das untere Lager auf der Welle
 ;1;Grosse Scheibe M4;12 mm aussen, 1 mm dick;nur fuer den Gimbal: unter die Schraube M4
-;2;Filament 1,75 mm;16 mm lang;nur fuer den Gimbal: haelt das untere Lager im Topf am Buegel
+;2;Filament 1,75 mm;20 mm lang;nur fuer den Gimbal: haelt das untere Lager im Topf am Buegel, buendig abschneiden
 ;1;Stahlkugel 4 mm;;nur fuer die Kugel (Alternative): wird in den Stabkopf geklebt

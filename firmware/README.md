@@ -33,14 +33,14 @@ Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`:
 3. Akku anstecken und jeden Motor einzeln testen: richtiger Platz, richtige Drehrichtung. Dreht er falsch herum, die zwei Litzen tauschen.
 4. Not-Aus prüfen: Laptop-Seite offen lassen, im Serial Monitor `absturz` eintippen und Enter drücken. Motor vorne links läuft an, das Programm bleibt absichtlich hängen. Der Motor muss nach einer Viertelsekunde stehen und die Drohne neu starten. Ist die Seite wieder verbunden, meldet sie „Programm abgestürzt“.
 5. Drohne auf eine ebene Fläche stellen, „Nullpunkt merken“.
-6. Erst dann Propeller drauf und auf den Prüfstand. Bei der Kugel mit eingeschobener Gabel **und** Riegel.
+6. Erst dann Propeller drauf und auf den Prüfstand. Bei der Kugel müssen alle 4 Schrauben am Sicherungsring angezogen sein.
 
 ## Prüfstand
 - START geht erst, wenn die Drohne eine halbe Sekunde ruhig war und der Akku über 3,5 V hat.
 - Oben rechts lässt sich die Seite auf „Dunkel“ stellen. Der Browser merkt sich das.
 - Alle Reglerwerte gelten sofort. „Speichern“ behält sie nach dem Ausschalten.
 - Das Gas stellt man in % vom Schwebegas ein, von 0 bis 100. Die Knöpfe 75, 80 und 90 % setzen nur den Regler. Beim Einschalten sind es 75 %.
-- Mit 75 bis 80 % sitzt die Drohne auch bei der Kugel in jeder Schräglage sicher. Bei 90 % wird es stark gekippt knapp, bei 100 % schwebt sie fast und reibt an Gabel und Riegel.
+- Mit 75 % sitzt die Drohne auch bei der Kugel in jeder Schräglage sauber auf. Bei 90 % kann sie ab etwa 20° Kippung am Sicherungsring streifen, bei 100 % schwebt sie fast. Herausrutschen kann sie nicht.
 - Das Schwebegas ist zuerst nur geschätzt: 70 % Motorgas. Die Drohne wiegt 55 bis 60 g, ein Motor hebt mit 55-mm-Propeller höchstens etwa 25 g. Es können auch 60 oder 80 % sein. Nach dem ersten ruhigen Schweben „Schwebegas merken“ drücken.
 - Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, kein Akku angesteckt, Sensorfehler, Programm abgestürzt.
 

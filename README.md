@@ -24,7 +24,7 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf 
 
 ## Lagerung
 
-**Hauptvariante ist der [Gimbal mit 608er-Lagern](doku/Lagerung_B_Gimbal.md).** Seine Teile sind verschraubt, es kann nichts aus der Lagerung springen. Wer es einfacher will, nimmt die [Kugel](doku/Lagerung_A_Kugel.md): Sie ist leichter, schneller gebaut und regelt in der Simulation gleich gut.
+**Hauptvariante ist der [Gimbal mit 608er-Lagern](doku/Lagerung_B_Gimbal.md).** Wer es einfacher will, nimmt die [Kugel](doku/Lagerung_A_Kugel.md): Sie ist leichter, schneller gebaut und regelt in der Simulation gleich gut. Beide sind verschraubt, es kann nichts aus der Lagerung springen.
 
 Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhaltern befestigt und lässt sich ohne Schrauben abnehmen.
 
@@ -32,13 +32,13 @@ Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhalte
 |---|---|---|
 | | ![Gimbal](bilder/Gimbal_gekippt.png) | ![Kugel](bilder/Kugel_Ansicht.png) |
 | Prinzip | 4 Skate-Lager 608 (8 x 22 x 7 mm), je Achse eigene Lager | Stahlkugel 4 mm in einer Pfanne |
-| Bewegung | alle drei Richtungen, Anschlag bei etwa 35° | alle drei Richtungen, Anschlag bei etwa 36° |
-| Kippendes Gewicht | 78 g beim Rollen, 100 g beim Nicken | 64 g |
+| Bewegung | alle drei Richtungen, Anschlag bei etwa 35° | alle drei Richtungen, Anschlag bei etwa 35° |
+| Kippendes Gewicht | 78 g beim Rollen, 100 g beim Nicken | 65 g |
 | Reibung | 0,08–0,16 mNm, nur ausgewaschen und geölt | 0,06–0,13 mNm |
 | Rollen und Nicken | leicht verschieden, ein Satz Werte reicht | fast gleich |
-| Druckteile | 7 | 4 |
-| Dazu kaufen | 4 Lager, 3 Einschmelzgewinde, 4 Schrauben, 1 Scheibe | 1 Stahlkugel |
-| Sicherung | Schrauben, kann nicht abheben | Gabel und Riegel |
+| Druckteile | 7 | 3 |
+| Dazu kaufen | 4 Lager, 3 Einschmelzgewinde, 4 Schrauben, 1 Scheibe | 1 Stahlkugel, 4 Einschmelzgewinde, 5 Schrauben |
+| Sicherung | Schrauben, kann nicht abheben | geschlossener Ring mit 4 Schrauben, kann nicht abheben |
 
 ## Loslegen
 

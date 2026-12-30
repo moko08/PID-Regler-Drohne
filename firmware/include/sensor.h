@@ -7,7 +7,7 @@
 
 class Sensor {
  public:
-  bool da = false; const char* name = "kein Sensor"; uint8_t kennung = 0;
+  bool da = false; const char* name = "kein Sensor"; uint8_t kennung = 0; float temp = 0;   // Chip-Temperatur des Sensors in Grad C
 
   bool start() {
     da = false; gleich = 0;
@@ -34,6 +34,7 @@ class Sensor {
     gleich = memcmp(b, letzte, 14) ? 0 : gleich + 1; memcpy(letzte, b, 14);
     if (gleich > 50) { da = false; return m; }                          // immer genau derselbe Wert: Sensor haengt
     float v[7]; for (int i = 0; i < 7; i++) v[i] = (int16_t)(b[2 * i] << 8 | b[2 * i + 1]);
+    temp = kennung == 0x68 ? v[3] / 340 + 36.53f : v[3] / 333.87f + 21;
     float ax = v[0] / 4096, ay = v[1] / 4096, gx = v[4] / 16.4f * GRAD, gy = v[5] / 16.4f * GRAD;
     m.az = v[2] / 4096; m.gz = v[6] / 16.4f * GRAD;
 #if SENSOR_DREHUNG == 0

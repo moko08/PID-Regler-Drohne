@@ -20,6 +20,9 @@ Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`:
 ## Meldungen
 Über „Serial Monitor“ kommt alle 2 Sekunden eine Zeile mit Sensor, Winkel, Akku und was zum Starten noch fehlt.
 
+## Diagnose
+Fünfmal schnell oben links auf den Namen oder auf „Verbunden“ tippen (am PC klicken). Das Menü zeigt Signalstärke (RSSI) und Antwortzeit dieses Geräts, die Rohwerte des Sensors, Akku, Regeltakt und Zustand des Chips.
+
 ## Verbinden
 - Mit dem WLAN der Drohne verbinden. Es heißt wie in `wlan_privat.h` eingetragen, dahinter stehen 4 Zeichen der Chip-Nummer.
 - Im Browser `http://192.168.4.1` öffnen. Die Ansicht passt sich dem Gerät an: `/mobile` fürs Handy (Joysticks), `/desktop` für PC und Tablet. Mit `?theme=dark` oder `?theme=light` wird sie dunkel oder hell.

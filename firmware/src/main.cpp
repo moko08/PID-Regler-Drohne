@@ -9,6 +9,8 @@
 #include <esp_rom_gpio.h>
 #include <esp_sleep.h>
 #include <esp_task_wdt.h>
+#include <esp_wifi.h>
+#include <esp_wifi_ap_get_sta_list.h>
 #include <lwip/sockets.h>
 #include <soc/gpio_sig_map.h>
 #include <soc/gpio_struct.h>
@@ -35,7 +37,9 @@ static portMUX_TYPE sperre = portMUX_INITIALIZER_UNLOCKED;
 static Bild bild; static volatile bool bildDa = false;
 static Probe ring[64]; static std::atomic<uint32_t> geschrieben{0};
 static std::atomic<float> akkuVolt{0};
-static std::atomic<uint32_t> takte{0}, laengster{0};
+static std::atomic<uint32_t> takte{0}, laengster{0}, taktRate{0}, taktMax{0};
+static Messung roh;                                      // letzte Sensorwerte fuer die Diagnose
+static esp_reset_reason_t neustart;
 static std::atomic<float> akkuJetzt{99};
 static std::atomic<bool> usbDa{false}, schlafBereit{false}, testAbsturz{false};
 static char name[32], titel[48];                         // WLAN-Name; Name auf den Webseiten
@@ -72,7 +76,7 @@ static void regelAufgabe(void*) {
     uint32_t t = micros(), ms = millis(); float dt = constrain((t - vorher) * 1e-6f, .0005f, .005f); vorher = t;
     Befehl b; while (xQueueReceive(schlange, &b, 0)) { if (b.text[0]) drohne.befehl(b.kunde, b.text, ms); else drohne.weg(b.kunde); }
     drohne.akku = akkuVolt; drohne.akkuSofort = akkuJetzt; drohne.usb = usbDa;
-    float m[4]; drohne.takt(sensor.lies(), dt, ms, m); wache(drohne.motorenAn());
+    Messung mess = sensor.lies(); float m[4]; drohne.takt(mess, dt, ms, m); wache(drohne.motorenAn());
     for (int i = 0; i < 4; i++) { uint16_t d = lrintf(m[i] * 1023); if (d != duty[i]) motorStellen(i, duty[i] = d); }
 #ifdef SIMULATION
     sensor.schritt(m, dt, drohne.imFlug());
@@ -80,7 +84,7 @@ static void regelAufgabe(void*) {
     if (testAbsturz) { while (drohne.testet()) asm volatile("nop"); testAbsturz = false; }     // Probe fuer den Not-Aus: bleibt mit laufendem Motor haengen
     if (drohne.abschalten()) { sensor.schlaf(); schlafBereit = true; vTaskSuspend(nullptr); }     // Motoren sind da schon aus
     if (n % 10 == 0) { uint32_t w = geschrieben; drohne.probe(ring[w % 64]); geschrieben = w + 1; }
-    if (n % 50 == 0) { Bild neu; drohne.bild(neu); portENTER_CRITICAL(&sperre); bild = neu; portEXIT_CRITICAL(&sperre); bildDa = true; }
+    if (n % 50 == 0) { Bild neu; drohne.bild(neu); portENTER_CRITICAL(&sperre); bild = neu; roh = mess; portEXIT_CRITICAL(&sperre); bildDa = true; }
     uint32_t dauer = micros() - t; if (dauer > laengster) laengster = dauer;
     takte++;
     if (!sensor.da && !drohne.motorenAn() && ms - sensorVersuch > 1000) { sensor.start(); sensorVersuch = millis(); }
@@ -137,6 +141,45 @@ static void sende(void*) {
   }
   sendetGerade = false;
 }
+// ------------------------------------------------------------------ Diagnose (verstecktes Menue): die Seite fragt jede Sekunde mit "info"
+static int signalStaerke(int fd, const wifi_sta_list_t& liste) {      // Empfang dieses Geraets an der Drohne in dBm, 0 = unbekannt
+  sockaddr_storage a; socklen_t n = sizeof a; if (getpeername(fd, (sockaddr*)&a, &n)) return 0;
+  uint32_t ip;
+  if (a.ss_family == AF_INET) ip = ((sockaddr_in*)&a)->sin_addr.s_addr;
+  else memcpy(&ip, ((sockaddr_in6*)&a)->sin6_addr.s6_addr + 12, 4);   // IPv4 in IPv6 verpackt
+  static wifi_sta_mac_ip_list_t ips;
+  if (esp_wifi_ap_get_sta_list_with_ip(&liste, &ips) != ESP_OK) return 0;
+  for (int i = 0; i < ips.num; i++) if (ips.sta[i].ip.addr == ip)
+    for (int j = 0; j < liste.num; j++) if (!memcmp(liste.sta[j].mac, ips.sta[i].mac, 6)) return liste.sta[j].rssi;
+  return 0;
+}
+static const char* neustartText() {
+  switch (neustart) {
+    case ESP_RST_POWERON: return "Eingeschaltet oder RESET";
+    case ESP_RST_USB: return "\u00fcber USB";
+    case ESP_RST_SW: return "vom Programm";
+    case ESP_RST_DEEPSLEEP: return "aus dem Akku-Schlaf";
+    case ESP_RST_BROWNOUT: return "Spannung eingebrochen";
+    case ESP_RST_PANIC: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "Absturz";
+    default: return "sonstiger Grund";
+  }
+}
+static void schickeInfo(Kunde& k) {
+  static char z[640]; static wifi_sta_list_t liste; uint8_t mac[6] = {}; esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
+  if (esp_wifi_ap_get_sta_list(&liste) != ESP_OK) liste.num = 0;
+  portENTER_CRITICAL(&sperre); Messung m = roh; float akku = bild.akku; portEXIT_CRITICAL(&sperre);
+#ifdef SIMULATION
+  float temp = 0;
+#else
+  float temp = sensor.da ? sensor.temp : 0;
+#endif
+  int n = snprintf(z, sizeof z, "{\"info\":{\"rssi\":%d,\"kanal\":%d,\"geraete\":%d,\"laeuft\":%lu,\"start\":\"%s\",\"chip\":%.1f,\"ram\":%lu,\"takt\":%lu,\"laengster\":%lu,"
+    "\"akku\":%.2f,\"sensor\":\"%s\",\"ok\":%d,\"g\":[%.1f,%.1f,%.1f],\"a\":[%.2f,%.2f,%.2f],\"temp\":%.1f,\"mac\":\"%02X:%02X:%02X:%02X:%02X:%02X\",\"bau\":\"%s\"}}",
+    signalStaerke(k.fd, liste), WLAN_KANAL, liste.num, (unsigned long)(millis() / 1000), neustartText(), temperatureRead(), (unsigned long)(ESP.getFreeHeap() / 1024),
+    (unsigned long)taktRate, (unsigned long)taktMax, akku, sensor.da ? sensor.name : "", m.ok, m.gx / GRAD, m.gy / GRAD, m.gz / GRAD, m.ax, m.ay, m.az, temp,
+    mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], __DATE__ " " __TIME__);
+  if (n > 0 && n < (int)sizeof z) schicke(k, HTTPD_WS_TYPE_TEXT, z, n);
+}
 static esp_err_t wsAnfrage(httpd_req_t* r) {
   int fd = httpd_req_to_sockfd(r);
   if (r->method == HTTP_GET) return anmelden(fd) ? ESP_OK : ESP_FAIL;       // neue Verbindung (nur Arduino 3)
@@ -144,7 +187,7 @@ static esp_err_t wsAnfrage(httpd_req_t* r) {
   esp_err_t e = httpd_ws_recv_frame(r, &f, sizeof t - 1); if (e != ESP_OK) return e;
   if (f.type != HTTPD_WS_TYPE_TEXT || !t[0]) return ESP_OK;
   Kunde* k = anmelden(fd); if (!k) return ESP_FAIL;
-  if (!strcmp(t, "kurven")) k->kurven = true; else einreihen(k->nr, t);
+  if (!strcmp(t, "kurven")) k->kurven = true; else if (!strcmp(t, "info")) schickeInfo(*k); else einreihen(k->nr, t);
   return ESP_OK;
 }
 static void geschlossen(httpd_handle_t, int fd) {
@@ -253,7 +296,7 @@ void setup() {
 #if ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxTimeoutMs(0);                                                        // ohne Laptop am USB nicht warten
 #endif
-  esp_reset_reason_t grund = esp_reset_reason();
+  esp_reset_reason_t grund = neustart = esp_reset_reason();
   for (int i = 0; i < 20; i++) messeAkku();
   if (grund == ESP_RST_DEEPSLEEP && akkuVolt > 2.5f && akkuVolt < Drohne::AKKU_WACH) {            // noch nicht geladen: kurz blinken und weiterschlafen
     lampe(PIN_LED_STATUS, true); lampe(PIN_LED_ROT, true); delay(30); schlafen();
@@ -293,8 +336,9 @@ void loop() {
   if (server && ms - senden >= 50 && !sendetGerade.exchange(true)) { senden = ms; if (httpd_queue_work(server, sende, nullptr) != ESP_OK) sendetGerade = false; }
   if (ms - text >= 2000) {
     static uint32_t alt = 0; uint32_t n = takte, w = geschrieben; const Probe& p = ring[(w + 63) % 64];
+    taktRate = (n - alt) * 1000 / (ms - text); taktMax = laengster.exchange(0);
     Serial.printf("Sensor %s | Rollen %.1f Nicken %.1f Grad | Akku %.2f V | %lu Regeltakte/s, laengster %lu us | %d verbunden | %s\n", sensor.da ? sensor.name : "FEHLT", p.w[1] * .01f, p.w[6] * .01f, b.akku,
-      (unsigned long)((n - alt) * 1000 / (ms - text)), (unsigned long)laengster.exchange(0), (int)verbunden, b.hindernis ? b.hindernis : "bereit");
+      (unsigned long)taktRate, (unsigned long)taktMax, (int)verbunden, b.hindernis ? b.hindernis : "bereit");
     alt = n; text = ms;
   }
   delay(10);

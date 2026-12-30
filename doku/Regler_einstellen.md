@@ -14,7 +14,7 @@ Ein Satz Werte gilt für Rollen und Nicken zusammen. Fürs Fliegen gibt es einen
 | Gimbal | 10 | 0,105 | 1,4 | 0,004 |
 | Kugel | 11 | 0,08 | 1,1 | 0,0033 |
 
-Die Firmware nimmt sie passend zur Einstellung `LAGERUNG` in [`konfig.h`](../firmware/include/konfig.h). Was am Laptop gespeichert wurde, geht vor.
+Die Firmware nimmt sie passend zur Einstellung `LAGERUNG` in [`konfig.h`](../firmware/include/konfig.h). Was auf der Drohne gespeichert wurde, geht vor.
 
 So verhält sich die Drohne damit im Firmware-Test (`pruefung/firmware`, mit simulierter Drohne):
 

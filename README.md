@@ -1,6 +1,6 @@
 # PID-Regler-Drohne
 
-Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf einem Ständer mit einem Gimbal aus vier Skate-Lagern und kann in alle Richtungen kippen. Man stellt am Laptop die Regler ein und sieht sofort, was passiert. Mit derselben Drohne kann man danach auch frei fliegen.
+Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf einem Ständer mit einem Gimbal aus vier Skate-Lagern und kann in alle Richtungen kippen. Man stellt am PC oder Tablet die Regler ein und sieht sofort, was passiert. Mit derselben Drohne kann man danach auch frei fliegen.
 
 ![Drohne auf dem Gimbal, leicht gekippt](bilder/Titelbild.png)
 
@@ -16,11 +16,11 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf 
 - Der Schwerpunkt liegt über dem Drehpunkt. Ohne Regler kippt die Drohne sofort um, wie ein Besenstiel auf der Hand.
 - Die Drohne macht ihr eigenes WLAN auf und liefert die Bedienseite selbst aus. Internet oder eine App braucht man nicht.
 - Am Prüfstand läuft sie mit 75 % vom Schwebegas, damit nichts abhebt. Das Gas lässt sich verstellen.
-- **Laptop:** Regler einstellen, Sprung und Störstoß auslösen, Kurven ansehen, als CSV speichern.
-- **Handy:** Joysticks zum Fliegen. Sie gehen erst, wenn man am Laptop auf „Fliegen“ umstellt.
+- **PC oder Tablet:** Regler einstellen, Sprung und Störstoß auslösen, Kurven ansehen, als CSV speichern.
+- **Handy:** Joysticks zum Fliegen. Sie gehen erst, wenn auf „Fliegen“ umgestellt ist, am Handy mit zweifacher Bestätigung.
 - **iPad:** beides, einstellen und fliegen.
 
-![Dashboard am Laptop](bilder/Dashboard_hell.png)
+![Ansicht für PC und Tablet](bilder/Dashboard_hell.png)
 
 ## Lagerung
 
@@ -53,7 +53,7 @@ Beide passen auf dieselbe Drohne. Der Halter wird mit Magneten an den Motorhalte
 | Ordner | Inhalt |
 |---|---|
 | `doku/` | die zwei Lagerungen, Regler einstellen |
-| `firmware/` | Programm für den ESP32-S3 (PlatformIO) mit Laptop- und Handy-Seite |
+| `firmware/` | Programm für den ESP32-S3 (PlatformIO) mit der Weboberfläche |
 | `platine/` | Schaltplan, Bestückungsplan, Platine im EAGLE-Format, Lötanleitung |
 | `fertigung/` | Stückliste, Gerber, Druckdateien, Werkstattblatt für Welle und Fuß |
 | `mechanik/` | STEP-Dateien zum Weiterbearbeiten |

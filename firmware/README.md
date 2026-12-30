@@ -22,38 +22,38 @@ Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`:
 
 ## Verbinden
 - Mit dem WLAN der Drohne verbinden. Es heißt wie in `wlan_privat.h` eingetragen, dahinter stehen 4 Zeichen der Chip-Nummer.
-- Im Browser `http://192.168.4.1` öffnen. Am Handy kommt von selbst die Seite mit den Joysticks, am Laptop und iPad das Dashboard.
+- Im Browser `http://192.168.4.1` öffnen. Die Ansicht passt sich dem Gerät an: `/mobile` fürs Handy (Joysticks), `/desktop` für PC und Tablet. Mit `?theme=dark` oder `?theme=light` wird sie dunkel oder hell.
 - Vollbild am Android-Handy: Knopf „Vollbild“ antippen. START schaltet es auch ein.
 - Vollbild am iPhone und iPad: im Browser „Teilen“, dann „Zum Home-Bildschirm“, und die Drohne danach über das neue Symbol öffnen.
 - Meldet das Handy „kein Internet“: trotzdem verbunden bleiben. Lädt die Seite nicht, mobile Daten kurz ausschalten.
 
 ## Erster Test, ohne Propeller
-1. Am Laptop unten links „Erster Test“ aufklappen.
+1. Oben das Schraubenschlüssel-Symbol „Debug“ antippen.
 2. Drohne kippen: rechte Seite runter = Rollen positiv, Nase hoch = Nicken positiv. Vorne ist die USB-Seite. Stimmt das nicht, `SENSOR_DREHUNG` in `include/konfig.h` ändern.
-3. Akku anstecken und jeden Motor einzeln testen: richtiger Platz, richtige Drehrichtung. Dreht er falsch herum, die zwei Litzen tauschen.
-4. Not-Aus prüfen: Laptop-Seite offen lassen, im Serial Monitor `absturz` eintippen und Enter drücken. Motor vorne links läuft an, das Programm bleibt absichtlich hängen. Der Motor muss nach einer Viertelsekunde stehen und die Drohne neu starten. Ist die Seite wieder verbunden, meldet sie „Programm abgestürzt“.
-5. Drohne auf eine ebene Fläche stellen, „Nullpunkt merken“.
+3. Akku anstecken, unter „Debug“ „Propeller sind abgenommen“ anhaken und M1 bis M4 einzeln antippen: richtiger Platz, richtige Drehrichtung. Dreht einer falsch herum, die zwei Litzen tauschen.
+4. Not-Aus prüfen: die Seite auf einem Gerät offen lassen, im Serial Monitor `absturz` eintippen und Enter drücken. Motor M4 (vorne links) läuft an, das Programm bleibt absichtlich hängen. Der Motor muss nach einer Viertelsekunde stehen und die Drohne neu starten. Ist die Seite wieder verbunden, meldet sie „Programm abgestürzt“.
+5. Drohne auf eine ebene Fläche stellen, unter „Debug“ beim Nullpunkt „Neu merken“. „Zurücksetzen“ löscht den gemerkten Versatz wieder.
 6. Erst dann Propeller drauf und auf den Prüfstand. Bei der Kugel müssen alle 4 Schrauben am Sicherungsring angezogen sein.
 
 ## Prüfstand
 - START geht erst, wenn die Drohne eine halbe Sekunde ruhig war und der Akku über 3,5 V hat.
-- Oben rechts lässt sich die Seite auf „Dunkel“ stellen. Der Browser merkt sich das.
-- Alle Reglerwerte gelten sofort. „Speichern“ behält sie nach dem Ausschalten.
+- Unter „Einstellungen“ stehen Design (Automatisch, Hell, Dunkel), die Helligkeit der Status-LEDs und Positionslichter und der Warnton. Ohne eigene Wahl richtet sich die Seite nach dem Gerät.
+- Alle Reglerwerte gelten sofort. „Speichern“ behält sie nach dem Ausschalten, „Standardwerte“ holt die Startwerte zurück.
 - Das Gas stellt man in % vom Schwebegas ein, von 0 bis 100. Die Knöpfe 75, 80 und 90 % setzen nur den Regler. Beim Einschalten sind es 75 %.
 - Mit 75 % sitzt die Drohne auch bei der Kugel in jeder Schräglage sauber auf. Bei 90 % kann sie ab etwa 20° Kippung am Sicherungsring streifen, bei 100 % schwebt sie fast. Herausrutschen kann sie nicht.
-- Das Schwebegas ist zuerst nur geschätzt: 70 % Motorgas. Die Drohne wiegt 55 bis 60 g, ein Motor hebt mit 55-mm-Propeller höchstens etwa 25 g. Es können auch 60 oder 80 % sein. Nach dem ersten ruhigen Schweben „Schwebegas merken“ drücken.
+- Das Schwebegas ist zuerst nur geschätzt: 70 % Motorgas. Die Drohne wiegt 55 bis 60 g, ein Motor hebt mit 55-mm-Propeller höchstens etwa 25 g. Es können auch 60 oder 80 % sein. Nach dem ersten ruhigen Schweben unter „Einstellungen“ beim Schwebegas „Übernehmen“ drücken (am PC steht das beim Fliegen links).
 - Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, kein Akku angesteckt, Sensorfehler, Programm abgestürzt.
 
 ## Fliegen
-- Am Laptop auf „Fliegen“ stellen, dann am Handy START. Gas muss unten sein.
-- Mit dem iPad allein: auf „Fliegen“ stellen, „Hier mit Joysticks fliegen“ antippen, START. Zurück zu den Reglern geht es mit „Einstellungen“, sobald die Motoren aus sind.
+- Oben auf „Fliegen“ stellen. Handy und iPad fragen zweimal nach, der PC schaltet direkt um, alle offenen Seiten wechseln mit. Dann am Handy oder iPad START. Gas muss unten sein.
+- Am iPad zeigt „Fliegen“ sofort die Joysticks. „Prüfstand“ führt zurück zu den Reglern, sobald die Motoren aus sind.
 - Linker Joystick: ganz unten = Motoren im Leerlauf, Mitte = Schwebegas, ganz oben = Vollgas. Zum Abheben über die Mitte schieben.
 - Lässt man ihn in der Luft los, geht er von selbst in die Mitte und die Drohne schwebt. Nach dem Landen ganz nach unten ziehen, dann bleibt er unten.
-- Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas. Sinkt oder steigt sie in der Mitte, ein paar Sekunden ruhig schweben und am Laptop „Schwebegas merken“ drücken.
+- Die Drohne hält sich waagrecht, die Höhe steuert man selbst mit dem Gas. Sinkt oder steigt sie in der Mitte, ein paar Sekunden ruhig schweben und dann das gemessene Schwebegas übernehmen.
 - Reißt die Verbindung ab, bleibt sie waagrecht und sinkt. Spätestens nach 5 Sekunden sind die Motoren aus.
 - Bei „Akku fast leer“ gleich landen. Sonst landet sie nach 10 Sekunden von selbst. Lenken geht dabei noch, Gas nicht.
 - STOPP schaltet sofort alles ab, sie fällt dann herunter.
-- Zum Fliegen gelten eigene Werte. „Werte vom Prüfstand nehmen“ übernimmt die eingestellten.
+- Prüfstand und Fliegen haben getrennte Reglerwerte. Unter „Flugregler“ stehen beide nebeneinander: „Vom Prüfstand übernehmen“ kopiert die eingestellten, „Standardwerte“ setzt die Flugwerte zurück.
 
 ## Akku
 - Laufen die Motoren nicht und hat der Akku unter 3,2 V, schaltet sich die Drohne nach 30 Sekunden ab. Am USB vom Computer bleibt sie an.
@@ -65,6 +65,7 @@ Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`:
 - Rot: an = Sensorfehler, blinkt = Akku leer (der Summer piepst dann auch)
 - Grün: bereit oder Motoren an
 - Positionslichter: an in der Betriebsart Fliegen
+- Die Helligkeit stellt man unter „Einstellungen“ ein. Die zwei Lade-LEDs steuert der Ladechip.
 
 ## Dateien
 - `include/konfig.h`: Pins, Lagerung, Startwerte
@@ -73,8 +74,9 @@ Auf einem normalen ESP32-S3-Board ohne Bauteile läuft die Umgebung `testboard`:
 - `include/drohne.h`: Betriebsarten und Schutz
 - `include/sensor.h`: Lagesensor GY-521
 - `include/simulation.h`: gerechnete Drohne für das Testboard
-- `include/status.h`: was die Drohne an Laptop und Handy meldet
+- `include/status.h`: was die Drohne an die Seite meldet
 - `src/main.cpp`: WLAN, Webserver, Motoren, Akku, Lampen und Summer
-- `seiten/`: Laptop- und Handy-Seite
+- `seiten/app.html`: die Bedienoberfläche für alle Geräte
+- `seite_packen.py`: packt die Seite beim Bauen, damit sie schneller lädt
 
 Höhensensor (J3) und Flow-Sensor (J4) nutzt diese Firmware noch nicht.

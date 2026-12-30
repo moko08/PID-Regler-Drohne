@@ -19,8 +19,7 @@
 #endif
 #include "status.h"
 
-extern const char laptopSeite[] asm("_binary_seiten_laptop_html_start"), laptopEnde[] asm("_binary_seiten_laptop_html_end");
-extern const char handySeite[] asm("_binary_seiten_handy_html_start"), handyEnde[] asm("_binary_seiten_handy_html_end");
+#include "seite_gz.h"   // seiten/app.html, gepackt; entsteht beim Bauen durch seite_packen.py
 
 static const uint8_t MOTOR_PIN[4] = {PIN_MOTOR_VL, PIN_MOTOR_VR, PIN_MOTOR_HL, PIN_MOTOR_HR};
 struct Befehl { int kunde; char text[48]; };             // leerer Text = Verbindung geschlossen
@@ -94,6 +93,20 @@ static httpd_handle_t server;
 struct Kunde { int fd = -1, nr = 0; bool kurven = false; uint32_t gut = 0; };
 static Kunde kunden[5]; static int naechsteNr = 1; static std::atomic<int> verbunden{0};
 
+// Arduino 4 (ESP-IDF 6) ruft wsAnfrage beim Verbindungsaufbau nicht mehr auf. Deshalb wird eine neue Verbindung
+// auch beim ersten Datenpaket bzw. beim naechsten Senden angemeldet (die Handy-Seite sendet anfangs nichts).
+static Kunde* anmelden(int fd) {
+  for (Kunde& k : kunden) if (k.fd == fd) return &k;
+  for (Kunde& k : kunden) if (k.fd < 0) { k.fd = fd; k.nr = naechsteNr++; k.kurven = false; k.gut = millis(); verbunden++; return &k; }
+  return nullptr;
+}
+static void neueAnmelden() {
+  int fds[10]; size_t n = 10;                                    // so viele wie max_open_sockets
+  if (httpd_get_client_list(server, &n, fds) != ESP_OK) return;
+  for (size_t i = 0; i < n; i++)
+    if (httpd_ws_get_fd_info(server, fds[i]) == HTTPD_WS_CLIENT_WEBSOCKET && !anmelden(fds[i])) httpd_sess_trigger_close(server, fds[i]);
+}
+
 static void einreihen(int kunde, const char* text) { Befehl b; b.kunde = kunde; strlcpy(b.text, text, sizeof b.text); xQueueSend(schlange, &b, 0); }
 static void schicke(Kunde& k, httpd_ws_type_t art, const void* p, size_t n) {
   fd_set s; FD_ZERO(&s); FD_SET(k.fd, &s); timeval null = {0, 0};
@@ -105,7 +118,8 @@ static void schicke(Kunde& k, httpd_ws_type_t art, const void* p, size_t n) {
 }
 static std::atomic<bool> sendetGerade{false};
 static void sende(void*) {
-  static uint32_t gesendet = 0, statusZeit = 0; static uint16_t alteNr = 0; static bool alterBoden = true; static uint8_t puffer[4 + 10 * sizeof(Probe)]; static char text[720];
+  static uint32_t gesendet = 0, statusZeit = 0; static uint16_t alteNr = 0; static bool alterBoden = true; static uint8_t puffer[4 + 10 * sizeof(Probe)]; static char text[900];
+  neueAnmelden();
   uint32_t bis = geschrieben; if (bis - gesendet > 40) gesendet = bis - 10;
   while (gesendet != bis) {
     uint32_t n = min<uint32_t>(10, bis - gesendet); memcpy(puffer, &gesendet, 4);
@@ -125,14 +139,12 @@ static void sende(void*) {
 }
 static esp_err_t wsAnfrage(httpd_req_t* r) {
   int fd = httpd_req_to_sockfd(r);
-  if (r->method == HTTP_GET) {                                              // neue Verbindung
-    for (Kunde& k : kunden) if (k.fd < 0) { k.fd = fd; k.nr = naechsteNr++; k.kurven = false; k.gut = millis(); verbunden++; return ESP_OK; }
-    return ESP_FAIL;
-  }
+  if (r->method == HTTP_GET) return anmelden(fd) ? ESP_OK : ESP_FAIL;       // neue Verbindung (nur Arduino 3)
   char t[48] = {}; httpd_ws_frame_t f = {}; f.payload = (uint8_t*)t;
   esp_err_t e = httpd_ws_recv_frame(r, &f, sizeof t - 1); if (e != ESP_OK) return e;
   if (f.type != HTTPD_WS_TYPE_TEXT || !t[0]) return ESP_OK;
-  for (Kunde& k : kunden) if (k.fd == fd) { if (!strcmp(t, "kurven")) k.kurven = true; else einreihen(k.nr, t); }
+  Kunde* k = anmelden(fd); if (!k) return ESP_FAIL;
+  if (!strcmp(t, "kurven")) k->kurven = true; else einreihen(k->nr, t);
   return ESP_OK;
 }
 static void geschlossen(httpd_handle_t, int fd) {
@@ -140,10 +152,15 @@ static void geschlossen(httpd_handle_t, int fd) {
   close(fd);
 }
 static esp_err_t geoeffnet(httpd_handle_t, int fd) { int ja = 1; setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &ja, sizeof ja); return ESP_OK; }
-static esp_err_t seite(httpd_req_t* r) {
-  bool h = r->user_ctx; const char *a = h ? handySeite : laptopSeite, *e = h ? handyEnde : laptopEnde;
+static esp_err_t seite(httpd_req_t* r) {                 // eine Seite fuer alles; sie richtet sich nach der Adresse und dem Geraet
   httpd_resp_set_type(r, "text/html; charset=utf-8"); httpd_resp_set_hdr(r, "Cache-Control", "no-store");
-  return httpd_resp_send(r, a, e - a - 1);
+  httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+  // Bei stehenden Motoren darf das Senden bei schwachem WLAN laenger dauern, beim Fliegen nie die Steuerung aufhalten
+  int fd = httpd_req_to_sockfd(r); timeval lang = {holeBild().zustand == AUS ? 4 : 1, 0}, kurz = {1, 0};
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &lang, sizeof lang);
+  esp_err_t e = httpd_resp_send(r, (const char*)SEITE_GZ, sizeof SEITE_GZ);
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &kurz, sizeof kurz);
+  return e;
 }
 static esp_err_t unbekannt(httpd_req_t* r, httpd_err_code_t) {
   httpd_resp_set_status(r, "302 Found"); httpd_resp_set_hdr(r, "Location", "http://192.168.4.1/"); httpd_resp_send(r, nullptr, 0); return ESP_OK;
@@ -153,17 +170,21 @@ static void starteServer() {
   c.core_id = 0; c.stack_size = 6144; c.max_open_sockets = 10; c.lru_purge_enable = true; c.recv_wait_timeout = 1; c.send_wait_timeout = 1; c.open_fn = geoeffnet; c.close_fn = geschlossen;
   if (httpd_start(&server, &c) != ESP_OK) { Serial.println("Webserver startet nicht"); return; }
   httpd_uri_t u = {}; u.method = HTTP_GET;
-  u.uri = "/"; u.handler = seite; u.user_ctx = nullptr; httpd_register_uri_handler(server, &u);
-  u.uri = "/handy"; u.user_ctx = (void*)1; httpd_register_uri_handler(server, &u);
+  u.handler = seite; u.user_ctx = nullptr;
+  for (const char* pfad : {"/", "/desktop", "/mobile"}) { u.uri = pfad; httpd_register_uri_handler(server, &u); }
   u.uri = "/ws"; u.handler = wsAnfrage; u.user_ctx = nullptr; u.is_websocket = true; httpd_register_uri_handler(server, &u);
   httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, unbekannt);
 }
 
 // ------------------------------------------------------------------ Akku, Lampen, Summer, Speichern
+// LEDs werden ueber Sigma-Delta gedimmt: die PWM-Kanaele reichen nicht fuer Motoren, Summer und fuenf LEDs
+static const int LAMPEN[] = {PIN_LED_STATUS, PIN_LED_BLAU, PIN_LED_ROT, PIN_LED_GRUEN, PIN_LICHT_VORNE, PIN_LICHT_HINTEN};
 #ifdef SIMULATION
-static void lampe(int, bool) {}
+static void lampe(int, bool, int = 100) {}
 #else
-static void lampe(int pin, bool an) { if (pin >= 0) digitalWrite(pin, an); }
+static void lampe(int pin, bool an, int hell = 100) {   // hell in %; die Kurve gleicht aus, dass das Auge kleine Helligkeiten staerker sieht
+  if (pin >= 0) sigmaDeltaWrite(pin, an && hell > 0 ? max(1, (int)lrintf(255 * powf(hell * .01f, 2.2f))) : 0);
+}
 #endif
 static void messeAkku() {
 #ifdef SIMULATION
@@ -176,23 +197,31 @@ static void messeAkku() {
 }
 static void anzeigen(const Bild& b, uint32_t ms) {
   bool an = b.zustand == AN || b.zustand == LANDET, akkuDa = b.akku > 2.5f, leer = akkuDa && b.akku < (an ? 3.2f : 3.4f), kontakt = verbunden > 0;
-  lampe(PIN_LED_BLAU, kontakt || ms % 1000 < 100);
-  lampe(PIN_LED_ROT, !b.sensor || (leer && ms % 400 < 200));
-  lampe(PIN_LED_GRUEN, an || !b.hindernis);
-  lampe(PIN_LED_STATUS, !b.sensor ? ms % 200 < 100 : leer ? ms % 400 < 200 : kontakt || ms % 1000 < 100);
-  lampe(PIN_LICHT_VORNE, b.modus == FLIEGEN); lampe(PIN_LICHT_HINTEN, b.modus == FLIEGEN);
+  lampe(PIN_LED_BLAU, kontakt || ms % 2000 < 100, b.opt.led);
+  lampe(PIN_LED_ROT, !b.sensor || (leer && ms % 400 < 200), b.opt.led);
+  lampe(PIN_LED_GRUEN, an || !b.hindernis, b.opt.led);
+  lampe(PIN_LED_STATUS, !b.sensor ? ms % 200 < 100 : leer ? ms % 400 < 200 : kontakt || ms % 1000 < 100, b.opt.led);
+  lampe(PIN_LICHT_VORNE, b.modus == FLIEGEN, b.opt.licht); lampe(PIN_LICHT_HINTEN, b.modus == FLIEGEN, b.opt.licht);
 #if PIN_SUMMER >= 0 && !defined(SIMULATION)
-  static bool toent = false; bool ton = leer && ms % 2000 < 120; if (ton != toent) ledcWrite(PIN_SUMMER, (toent = ton) ? 512 : 0);
+  static bool toent = false; bool ton = b.opt.ton && leer && ms % 2000 < 120; if (ton != toent) ledcWrite(PIN_SUMMER, (toent = ton) ? 512 : 0);
 #endif
 }
 static void sichern(const Bild& b) {
-  static uint16_t alt = 0; if (b.sichernNr == alt || b.zustand != AUS) return;      // Speichern haelt kurz alles an: nur bei Motoren aus
-  Preferences p; p.begin("drohne", false); bool ok = p.putBytes("daten", &b.daten, sizeof b.daten) == sizeof b.daten; p.end();
-  alt = b.sichernNr; Serial.println(ok ? "gespeichert" : "Speichern fehlgeschlagen");
+  static uint16_t alt = 0, optAlt = 0, optNeu = 0; static uint32_t optSeit = 0;
+  if (b.optNr != optNeu) { optNeu = b.optNr; optSeit = millis(); }                  // beim Schieben nicht jeden Zwischenwert speichern
+  if (b.zustand != AUS) return;                                                     // Speichern haelt kurz alles an: nur bei Motoren aus
+  Preferences p;
+  if (b.sichernNr != alt) {
+    p.begin("drohne", false); bool ok = p.putBytes("daten", &b.gesichert, sizeof b.gesichert) == sizeof b.gesichert; p.end();
+    alt = b.sichernNr; Serial.println(ok ? "gespeichert" : "Speichern fehlgeschlagen");
+  }
+  if (optAlt != optNeu && millis() - optSeit > 1000) {
+    p.begin("drohne", false); p.putBytes("optionen", &b.opt, sizeof b.opt); p.end(); optAlt = optNeu;
+  }
 }
 
 static void schlafen() {                                 // Akku leer: alles aus. Wacht jede Minute kurz auf und schaut, ob geladen wird
-  for (int pin : {PIN_LED_STATUS, PIN_LED_BLAU, PIN_LED_ROT, PIN_LED_GRUEN, PIN_LICHT_VORNE, PIN_LICHT_HINTEN}) lampe(pin, false);
+  for (int pin : LAMPEN) lampe(pin, false);
   esp_sleep_enable_timer_wakeup(60 * 1000000ULL);
   esp_deep_sleep_start();
 }
@@ -202,7 +231,7 @@ static void lesen() {                                    // Serial Monitor: "abs
     char c = Serial.read();
     if (c != '\r' && c != '\n') { if (n < (int)sizeof z - 1) z[n++] = c; continue; }
     z[n] = 0; n = 0;
-    if (!strcmp(z, "absturz") && holeBild().zustand == AUS) { Serial.println("Probe: Motor vorne links muss gleich stehen bleiben, dann startet die Drohne neu"); einreihen(0, "motor 0"); testAbsturz = true; }
+    if (!strcmp(z, "absturz") && holeBild().zustand == AUS) { Serial.println("Probe: Motor M4 muss gleich stehen bleiben, dann startet die Drohne neu"); einreihen(0, "motor 0"); testAbsturz = true; }
 #ifdef SIMULATION
     else if (z[0]) einreihen(0, z);                      // am Testboard gehen alle Befehle auch hier, z. B. "soll R 10"
 #endif
@@ -215,7 +244,7 @@ void setup() {
   for (int pin : {38, 48}) rgbLedWrite(pin, 0, 0, 0);                              // bunte Lampe am DevKit aus, sie haengt je nach Ausfuehrung an Pin 38 oder 48
 #else
   for (int pin : MOTOR_PIN) { ledcAttach(pin, 38000, 10); ledcWrite(pin, 0); }     // als Erstes: Motoren sicher aus
-  for (int pin : {PIN_LED_STATUS, PIN_LED_BLAU, PIN_LED_ROT, PIN_LED_GRUEN, PIN_LICHT_VORNE, PIN_LICHT_HINTEN}) if (pin >= 0) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
+  for (int pin : LAMPEN) if (pin >= 0) { sigmaDeltaAttach(pin, 312500); sigmaDeltaWrite(pin, 0); }
 #if PIN_SUMMER >= 0
   pinMode(PIN_SUMMER_MASSE, OUTPUT); digitalWrite(PIN_SUMMER_MASSE, LOW); ledcAttach(PIN_SUMMER, 3000, 10); ledcWrite(PIN_SUMMER, 0);
 #endif
@@ -234,7 +263,12 @@ void setup() {
   set_arduino_panic_handler(beiAbsturz, nullptr);
   esp_task_wdt_config_t w = {}; w.timeout_ms = 250; w.trigger_panic = true;                       // eine Viertelsekunde ohne Lebenszeichen
   if (esp_task_wdt_reconfigure(&w) != ESP_OK) esp_task_wdt_init(&w);
-  Preferences p; Daten d; if (p.begin("drohne", true)) { if (p.getBytesLength("daten") == sizeof d && p.getBytes("daten", &d, sizeof d) == sizeof d) drohne.laden(d); p.end(); }
+  Preferences p; Daten d; Optionen o;
+  if (p.begin("drohne", true)) {
+    if (p.getBytesLength("daten") == sizeof d && p.getBytes("daten", &d, sizeof d) == sizeof d) drohne.laden(d);
+    if (p.getBytesLength("optionen") == sizeof o && p.getBytes("optionen", &o, sizeof o) == sizeof o) drohne.optionenLaden(o);
+    p.end();
+  }
   schlange = xQueueCreate(64, sizeof(Befehl));
   WiFi.mode(WIFI_AP); uint8_t mac[6] = {}; esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP); snprintf(name, sizeof name, "%s-%02X%02X", DROHNE_NAME, mac[4], mac[5]);
 #ifdef SIMULATION

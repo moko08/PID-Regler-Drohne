@@ -30,17 +30,20 @@ struct Daten {                           // wird dauerhaft gespeichert
   float nullRollen, nullNicken;          // rad
 };
 constexpr uint32_t KENNUNG = 0x44520002;
+struct Optionen { uint8_t led = 50, licht = 100, ton = 1; };   // Helligkeit Status-LEDs und Positionslichter in %, Warnton; eigener Speicherplatz
 
 struct Bild {                            // Momentaufnahme fuer Anzeige und Speichern
-  Daten daten; bool an[4]; Modus modus; Zustand zustand; float soll[2]; float gemessen, akku; bool sensor, ruhe, gespeichert, amBoden;
-  int bediener; uint16_t meldungNr, sichernNr; const char *meldung, *hindernis;
+  Daten daten, gesichert; bool an[4]; Modus modus; Zustand zustand; float soll[2], lage[2]; float gemessen, akku; bool sensor, ruhe, gespeichert, amBoden;
+  Optionen opt; int bediener; uint16_t meldungNr, sichernNr, optNr; const char *meldung, *hindernis;
 };
 struct Probe { int16_t w[10]; int16_t motor[4]; int16_t gas, drehrate; uint8_t zustand, modus; };   // 100 Mal pro Sekunde
 
 class Drohne {
  public:
-  Daten daten = {KENNUNG, START_PRUEFSTAND, START_FLIEGEN, START_SCHWEBEGAS, START_GAS, 0, 0};
-  float akku = 0;                        // Volt, geglaettet
+  Daten daten = {KENNUNG, START_PRUEFSTAND, START_FLIEGEN, START_SCHWEBEGAS, START_GAS, 0, 0};   // gerade gueltig
+  Daten gesichert = daten;               // so steht es im Speicher. Jeder Befehl uebernimmt nur, was zu ihm gehoert
+  Optionen opt;
+  float akku = 0;                       // Volt, geglaettet
   float akkuSofort = 99;                 // Volt, letzte Messung; 99 = nicht bekannt
   bool usb = false;                      // haengt am USB eines Computers
 
@@ -49,7 +52,9 @@ class Drohne {
     daten = d; pruefe(daten.pruefstand); pruefe(daten.fliegen);
     daten.schwebegas = gueltig(daten.schwebegas, 10, 90, START_SCHWEBEGAS);
     daten.gas = gueltig(daten.gas, 0, 100, START_GAS); daten.nullRollen = gueltig(daten.nullRollen, -.2f, .2f, 0); daten.nullNicken = gueltig(daten.nullNicken, -.2f, .2f, 0);
+    gesichert = daten;
   }
+  void optionenLaden(const Optionen& o) { opt.led = o.led < 5 ? 5 : o.led > 100 ? 100 : o.led; opt.licht = o.licht > 100 ? 100 : o.licht; opt.ton = o.ton != 0; }
 
   // ---- 1000 Mal pro Sekunde
   void takt(const Messung& m, float dt, uint32_t ms, float aus[4]) {
@@ -83,26 +88,35 @@ class Drohne {
     if (ist_("l")) { if (kunde == bediener) lebt = ms; return; }
     if (ist_("j")) { joystick(kunde, r); return; }
     if (ist_("start")) { start(kunde); return; }
-    if (laeuft() && kunde != bediener && !ist_("merken")) { melde("Gerade steuert ein anderes Gerät"); return; }
     float x = 0; char k = r[0];
-    if (ist_("wert")) { int i = welcher(r, &r); if (i >= 0 && zahl(r, x)) { wertVon(daten.pruefstand, i) = begrenze(x, 0, MAXWERT[i]); geaendert(); } }
+    // Anzeige-Einstellungen darf jedes Geraet jederzeit aendern
+    if (ist_("led")) { if (zahl(r, x)) { opt.led = (uint8_t)begrenze(x, 5, 100); optNr++; } return; }
+    if (ist_("licht")) { if (zahl(r, x)) { opt.licht = (uint8_t)begrenze(x, 0, 100); optNr++; } return; }
+    if (ist_("ton")) { if (zahl(r, x)) { opt.ton = x > .5f; optNr++; } return; }
+    if (laeuft() && kunde != bediener && !ist_("merken")) { melde("Gerade steuert ein anderes Gerät"); return; }
+    if (ist_("wert")) { int i = welcher(r, &r); if (i >= 0 && zahl(r, x)) wertVon(daten.pruefstand, i) = begrenze(x, 0, MAXWERT[i]); }
     else if (ist_("anteil")) { int i = welcher(r, &r); if (i >= 0 && zahl(r, x)) an[i] = x > .5f; }
-    else if (ist_("null")) { daten.pruefstand = {0, 0, 0, 0}; for (bool& a : an) a = true; geaendert(); }
+    else if (ist_("null")) { daten.pruefstand = {0, 0, 0, 0}; for (bool& a : an) a = true; }
+    else if (ist_("standard")) { daten.pruefstand = START_PRUEFSTAND; for (bool& a : an) a = true; }
     else if (ist_("soll")) { if ((k == 'R' || k == 'N') && zahl(r + 1, x)) soll[k == 'N'] = begrenze(x, -20, 20); }
-    else if (ist_("gas")) { if (zahl(r, x)) { daten.gas = begrenze(x, 0, 100); geaendert(); } }
-    else if (ist_("schwebe")) { if (zahl(r, x)) { daten.schwebegas = begrenze(x, 10, 90); geaendert(); } }
-    else if (ist_("merken")) { if (gemessen > 0) { daten.schwebegas = begrenze(gemessen, 10, 90); sichern("Schwebegas gemerkt"); } else melde("Zuerst ein paar Sekunden schweben"); }
+    else if (ist_("gas")) { if (zahl(r, x)) daten.gas = begrenze(x, 0, 100); }
+    else if (ist_("schwebe")) {
+      if (!strcmp(r, "std")) x = START_SCHWEBEGAS; else if (!zahl(r, x)) return;
+      daten.schwebegas = gesichert.schwebegas = begrenze(x, 10, 90); sichern("Schwebegas gespeichert");
+    }
+    else if (ist_("merken")) { if (gemessen > 0) { daten.schwebegas = gesichert.schwebegas = begrenze(gemessen, 10, 90); sichern("Schwebegas gemerkt"); } else melde("Zuerst ein paar Sekunden schweben"); }
     else if (ist_("stoss")) { if (zustand == AN && modus == PRUEFSTAND && (k == 'R' || k == 'N')) stossBis[k == 'N'] = ms + 40; }
-    else if (ist_("speichern")) sichern("Gespeichert");
+    else if (ist_("speichern")) { gesichert.pruefstand = daten.pruefstand; gesichert.gas = daten.gas; sichern("Gespeichert"); }
     else if (laeuft()) melde("Erst STOPP drücken");
     else if (ist_("modus")) { if (zahl(r, x)) { stoppe(nullptr); modus = x > .5f ? FLIEGEN : PRUEFSTAND; soll[0] = soll[1] = 0; stick[0] = stick[1] = stick[2] = stick[3] = 0; } }
     else if (ist_("flugwerte")) {
       Werte v = daten.pruefstand; for (int i = 0; i < 4; i++) if (!an[i]) wertVon(v, i) = 0;
       if (v.wP < 1 || v.P < .005f) { melde("Mit diesen Werten kann sie nicht fliegen"); return; }
-      daten.fliegen = v; sichern("Werte fürs Fliegen übernommen");
+      daten.fliegen = gesichert.fliegen = v; sichern("Werte fürs Fliegen übernommen");
     }
-    else if (ist_("flugstart")) { daten.fliegen = START_FLIEGEN; sichern("Startwerte fürs Fliegen geladen"); }
+    else if (ist_("flugstart")) { daten.fliegen = gesichert.fliegen = START_FLIEGEN; sichern("Startwerte fürs Fliegen geladen"); }
     else if (ist_("nullpunkt")) { if (!sensorOk) melde("Sensor antwortet nicht"); else { nullN = 0; nullSumme[0] = nullSumme[1] = 0; nullMisst = true; } }
+    else if (ist_("nullweg")) { nullMisst = false; nullSetzen(0, 0, "Nullpunkt zurückgesetzt"); }
     else if (ist_("motor")) { if (zahl(r, x) && x >= 0 && x < 4) { zustand = MOTORTEST; testMotor = (int)x; testBis = ms + 1000; } }
   }
   void weg(int kunde) {                  // Verbindung wurde geschlossen
@@ -127,8 +141,10 @@ class Drohne {
     p.gas = (int16_t)lrintf(gasIst * 1000); p.drehrate = (int16_t)lrintf(begrenze(rate[2] / GRAD, -32000, 32000)); p.zustand = zustand; p.modus = modus;
   }
   void bild(Bild& b) const {
-    b.daten = daten; memcpy(b.an, an, sizeof an); b.modus = modus; b.zustand = zustand; b.soll[0] = soll[0]; b.soll[1] = soll[1]; b.gemessen = gemessen; b.akku = akku;
-    b.sensor = sensorOk; b.ruhe = ruhe; b.gespeichert = gespeichert; b.amBoden = amBoden; b.bediener = bediener; b.meldungNr = meldungNr; b.sichernNr = sichernNr; b.meldung = meldung; b.hindernis = hindernis();
+    b.daten = daten; b.gesichert = gesichert; memcpy(b.an, an, sizeof an); b.modus = modus; b.zustand = zustand; b.soll[0] = soll[0]; b.soll[1] = soll[1]; b.gemessen = gemessen; b.akku = akku;
+    b.lage[0] = ist[0] / GRAD; b.lage[1] = ist[1] / GRAD;
+    b.gespeichert = !memcmp(&daten.pruefstand, &gesichert.pruefstand, sizeof(Werte)) && daten.gas == gesichert.gas;    // fuer den Knopf "Speichern"
+    b.sensor = sensorOk; b.ruhe = ruhe; b.amBoden = amBoden; b.opt = opt; b.optNr = optNr; b.bediener = bediener; b.meldungNr = meldungNr; b.sichernNr = sichernNr; b.meldung = meldung; b.hindernis = hindernis();
   }
 
   static constexpr float AKKU_NENN = 3.7f, AKKU_START = 3.50f, AKKU_LEER = 3.10f;   // Volt
@@ -144,11 +160,11 @@ class Drohne {
   int bediener = -1, testMotor = 0;
   uint32_t jetzt = 0, lebt = 0, stickZeit = 0, letzteMessung = 0, landeStart = 0, testBis = 0, leerSeit = 0, stossBis[2] = {0, 0}, drehSeit = 0, warnZeit = 0, ausSeit = 0, einbruchSeit = 0; float anlaufZeit = 0;
   Schwinger schwingU[2], schwingW[2]; int stickKunde = -1;
-  bool sensorOk = false, ruhe = false, gespeichert = true, landenWegenAkku = false, akkuLandung = false, nullMisst = false, amBoden = true;
+  bool sensorOk = false, ruhe = false, landenWegenAkku = false, akkuLandung = false, nullMisst = false, amBoden = true;
   float druck = 1, bodenZeit = 0;
   int nullN = 0; float nullSumme[2] = {0, 0};
   int ruheN = 0; float rMin[3], rMax[3], rSumme[3];
-  const char* meldung = ""; uint16_t meldungNr = 0, sichernNr = 0;
+  const char* meldung = ""; uint16_t meldungNr = 0, sichernNr = 0, optNr = 0;
 
   static float gueltig(float x, float a, float b, float sonst) { return x >= a && x <= b ? x : sonst; }
   static float& wertVon(Werte& w, int i) { return i == 0 ? w.wP : i == 1 ? w.P : i == 2 ? w.I : w.D; }
@@ -157,8 +173,8 @@ class Drohne {
   static int welcher(const char* s, const char** rest) { static const char* const N[4] = {"wP ", "P ", "I ", "D "}; for (int i = 0; i < 4; i++) if (!strncmp(s, N[i], strlen(N[i]))) { *rest = s + strlen(N[i]); return i; } return -1; }
   static uint32_t ab(uint32_t t) { return t ? t : 1; }                 // Startzeit merken; 0 heisst: laeuft nicht
   void melde(const char* t) { meldung = t; meldungNr++; }
-  void geaendert() { gespeichert = false; }
-  void sichern(const char* t) { gespeichert = true; sichernNr++; melde(laeuft() ? "Wird nach STOPP gespeichert" : t); }
+  void sichern(const char* t) { sichernNr++; melde(laeuft() ? "Wird nach STOPP gespeichert" : t); }
+  void nullSetzen(float r, float n, const char* t) { daten.nullRollen = gesichert.nullRollen = r; daten.nullNicken = gesichert.nullNicken = n; sichern(t); }
 
   void stoppe(const char* grund) {
     zustand = AUS; bediener = -1; ruhen(); landenWegenAkku = akkuLandung = false;
@@ -189,7 +205,7 @@ class Drohne {
   void start(int kunde) {
     if (laeuft()) return;
     if (const char* h = hindernis()) { melde(h); return; }
-    if (modus == FLIEGEN && (kunde != stickKunde || jetzt - stickZeit > 500)) { melde("Zum Fliegen am Handy starten"); return; }
+    if (modus == FLIEGEN && (kunde != stickKunde || jetzt - stickZeit > 500)) { melde("Zum Fliegen mit den Joysticks starten"); return; }
     if (modus == FLIEGEN && stick[2] > .02f) { melde("Gas ganz nach unten"); return; }
     ruhen(); bediener = kunde; lebt = stickZeit = jetzt; zustand = AN; gasMittel = schwebeZeit = anlaufZeit = 0; drehSeit = 0; amBoden = true; druck = 1; bodenZeit = 0; stossBis[0] = stossBis[1] = 0;
     for (int a = 0; a < 2; a++) { schwingU[a].null(jetzt); schwingW[a].null(jetzt); }
@@ -219,7 +235,7 @@ class Drohne {
     if (++nullN < 1000) return;
     nullMisst = false; float r = nullSumme[0] / nullN, n = nullSumme[1] / nullN;
     if (fabsf(r) > .17f || fabsf(n) > .17f) { melde("Zu schief: auf eine ebene Fläche stellen"); return; }
-    daten.nullRollen = r; daten.nullNicken = n; sichern("Nullpunkt gemerkt");
+    nullSetzen(r, n, "Nullpunkt gemerkt");
   }
   void motortest() { ruhen(); if ((int32_t)(jetzt - testBis) >= 0) { zustand = AUS; return; } motor[testMotor] = .15f; }
 

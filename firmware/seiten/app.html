@@ -69,7 +69,7 @@ body.weg .titel i,.titel i.rot{background:var(--stop)} .titel i.orange{backgroun
 body.m .nurD,body.d .nurM,body.pad header .aktion{display:none}
 body.m .werte .nurD{display:none}
 
-/* ---- Grosse Ansicht */
+/* ---- Desktop-Ansicht */
 main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px 20px 24px;max-width:1500px;margin:auto}
 section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .spalte{display:grid;gap:14px;align-content:start;min-width:0}
@@ -151,7 +151,7 @@ dialog button{min-height:44px;min-width:120px}
   body.d header>.werte{grid-column:1} body.d header>#msg{grid-column:2/4;min-height:20px} body.d header>.aktion{grid-column:4;justify-self:end}
 }
 @media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){ /* grosse Ansicht am Handy hochkant: START und STOPP als feste Leiste unten */
+@media(max-width:560px){ /* Desktop-Ansicht am Handy hochkant: START und STOPP als feste Leiste unten */
   body.d header{grid-template-columns:auto minmax(0,1fr) auto;padding-left:14px;padding-right:14px}
   body.d header>.seg{grid-area:2/1} body.d header>.knoepfe{grid-area:1/3} body.d header>.werte{grid-area:2/2/auto/4;justify-self:end}
   body.d header>#msg{grid-area:3/1/auto/4;min-height:0} body.d header>#msg:empty{display:none}
@@ -243,7 +243,7 @@ body.m .mitte{gap:7px} body.m .mitte .z{font-size:18px} body.m .mitte .z small{f
   </div>
   <div class="feld"><div class="kn" id="kR"><div></div></div><span>Vor · Zurück · Seitwärts</span></div>
 </div>
-<div id="quer">Bitte das Handy quer halten<button class="stop" id="qstop">STOPP</button><button class="vollbild">Vollbild</button></div>
+<div id="quer">Bitte das Handy quer halten<button class="stop" id="qstop">STOPP</button></div>
 
 <aside class="schub" id="einst" hidden aria-label="Einstellungen">
   <div class="oben"><h2>Einstellungen</h2><button class="stop">STOPP</button><button class="zu icon" aria-label="Schließen">✕</button></div>
@@ -276,7 +276,7 @@ body.m .mitte{gap:7px} body.m .mitte .z{font-size:18px} body.m .mitte .z small{f
   </section>
   <section>
     <h2>Ansicht</h2>
-    <div class="reihe" style="margin-top:0"><button id="andere">Zur großen Ansicht</button><button class="vollbild">Vollbild</button></div>
+    <div class="reihe" style="margin-top:0"><button id="andere">Zur Desktop-Ansicht</button><button class="vollbild">Vollbild</button></div>
   </section>
 </aside>
 
@@ -460,7 +460,7 @@ function diagnose(i){
     chip:de(i.chip,0)+' °C',ram:i.ram+' KB',mac:i.mac,bau:i.bau};
   for(const k in w)$(`[data-i="${k}"]`).textContent=w[k];
 }
-$('#andere').textContent=MOBIL?'Zur großen Ansicht':'Zur Handy-Ansicht';
+$('#andere').textContent=MOBIL?'Zur Desktop-Ansicht':'Zur Handy-Ansicht';
 $('#andere').onclick=()=>{location.href=(MOBIL?'/desktop':'/mobile')+location.search};
 function flugPlatz(){                                                        // Flugwerte: am PC beim Fliegen links, sonst in den Einstellungen
   const ziel=!TOUCH&&!MOBIL&&D&&D.m===1?$('#links'):$('#flugHeim'),f=$('#flug');if(f.parentNode!==ziel)ziel.append(f);

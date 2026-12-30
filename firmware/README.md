@@ -50,7 +50,8 @@ Oben links auf den Namen oder die Signalanzeige fünfmal schnell tippen (am PC k
 - Motoren gehen aus bei: STOPP oder Esc, Verbindung 1 Sekunde weg, Browser-Tab gewechselt, 3 Sekunden starkes Schwingen, Akku leer, kein Akku angesteckt, Sensorfehler, Programm abgestürzt.
 
 ## Fliegen
-- Oben auf „Fliegen“ stellen. Handy und iPad fragen einmal nach, der PC schaltet direkt um, alle offenen Seiten wechseln mit. Dann am Handy oder iPad START. Gas muss unten sein.
+- Oben auf „Fliegen“ stellen. Vorher kommt eine Rückfrage, alle offenen Seiten wechseln mit. Dann am Handy oder iPad START. Gas muss unten sein.
+- **Tastatur (PC, Laptop):** links „Mit Tastatur fliegen“ einschalten. W/S vor und zurück, A/D links und rechts, Q/E drehen, Pfeil hoch/runter Gas, Enter startet und stoppt, Esc stoppt auch. Loslassen = schweben, zum Landen Pfeil runter halten. Ist ein anderes Fenster aktiv, reagiert keine Taste, dann zum Stoppen zuerst ins Fenster klicken.
 - Am iPad zeigt „Fliegen“ sofort die Joysticks. „Prüfstand“ führt zurück zu den Reglern, sobald die Motoren aus sind.
 - Linker Joystick: ganz unten = Motoren im Leerlauf, Mitte = Schwebegas, ganz oben = Vollgas. Zum Abheben über die Mitte schieben.
 - Lässt man ihn in der Luft los, geht er von selbst in die Mitte und die Drohne schwebt. Nach dem Landen ganz nach unten ziehen, dann bleibt er unten.

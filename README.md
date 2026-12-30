@@ -17,6 +17,7 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf 
 - Die Drohne macht ihr eigenes WLAN auf und liefert die Bedienseite selbst aus. Internet oder eine App braucht man nicht.
 - Am Prüfstand läuft sie mit 75 % vom Schwebegas, damit nichts abhebt. Das Gas lässt sich verstellen.
 - **PC oder Tablet:** Regler einstellen, Sprung und Störstoß auslösen, Kurven ansehen, als CSV speichern.
+- **PC oder Laptop:** auch mit der Tastatur fliegen.
 - **Handy:** Joysticks zum Fliegen. Sie gehen erst, wenn auf „Fliegen“ umgestellt ist, am Handy mit einer Rückfrage.
 - **iPad:** beides, einstellen und fliegen.
 

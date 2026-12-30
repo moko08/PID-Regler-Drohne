@@ -4,7 +4,7 @@ Eine kleine ESP32-Drohne für den Unterricht in Regelungstechnik. Sie sitzt auf 
 
 ![Drohne auf dem Gimbal, leicht gekippt](bilder/Titelbild.png)
 
-> **Stand Dezember 2026:** Konstruktion und Firmware sind fertig und am Computer geprüft. Auf der echten Drohne ist noch nichts getestet. Alle Messwerte hier sind gerechnet oder simuliert.
+> **Stand Dezember 2026:** Konstruktion und Firmware sind fertig und am Computer geprüft. Auf der echten Platine sind bisher LEDs, WLAN und Bedienseite getestet; Sensor, Motoren, Akku und Fliegen noch nicht. Alle Messwerte hier sind gerechnet oder simuliert.
 
 ## So funktioniert sie
 

@@ -1,7 +1,7 @@
 # Prüfung am PC
 
 ## Firmware-Test
-`firmware/test.bat` baut denselben Regler- und Schutzcode wie auf dem ESP32 und lässt ihn gegen eine simulierte Drohne laufen, für beide Lagerungen. Geprüft werden Sprünge, Störstoß, Gasgrenze, Verbindungsabbruch, leerer und fehlender Akku, Sensorfehler, Fliegen und unsinnige Befehle.
+`firmware/test.bat` baut denselben Regler- und Schutzcode wie auf dem ESP32 und lässt ihn gegen eine simulierte Drohne laufen, für beide Lagerungen. Geprüft werden Sprünge, Störstoß, Gasgrenze, Verbindungsabbruch, leerer und fehlender Akku, Sensorfehler, Fliegen, Freischalten vom Handy, Speichern, Einstellungen und unsinnige Befehle.
 
 Braucht Windows mit den Visual Studio Build Tools (C++). Am Ende muss „Alles gut.“ stehen.
 

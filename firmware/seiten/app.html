@@ -55,7 +55,7 @@ header{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;padding:10px
 .titel b{display:block;font-size:17px;line-height:1.2}
 .titel span{font-size:13px;color:var(--ink2);white-space:nowrap}
 .titel i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px}
-body.weg .titel i{background:var(--stop)}
+body.weg .titel i,.titel i.rot{background:var(--stop)} .titel i.orange{background:var(--i)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
 .seg button{border:0;border-radius:0;background:var(--feld);padding:7px 16px}
 .seg button+button{border-left:1px solid var(--line)}
@@ -174,7 +174,7 @@ body.m .mitte{gap:7px} body.m .mitte .z{font-size:18px} body.m .mitte .z small{f
 </head>
 <body>
 <header>
-  <div class="titel"><b id="name">Drohne</b><span><i></i><span id="vb">Keine Verbindung</span></span></div>
+  <div class="titel"><b id="name">Drohne</b><span><i></i><span id="vb">kein Signal</span></span></div>
   <div class="seg" role="group" aria-label="Betriebsart"><button id="mP" aria-pressed="true">Prüfstand</button><button id="mF" aria-pressed="false">Fliegen</button></div>
   <div class="werte"><span>Akku <b id="akku">–</b></span><span class="nurD">Motoren <b id="mot">–</b></span></div>
   <span id="msg" role="status"></span>
@@ -351,8 +351,13 @@ function verbinde(){
   ws.onopen=()=>{if(!MOBIL)ws.send('kurven')};ws.onclose=()=>netz(false);
   ws.onmessage=e=>{letzte=performance.now();if(typeof e.data!=='string')return kurven(new DataView(e.data));const d=JSON.parse(e.data);if(d.info)diagnose(d.info);else status(d)};
 }
+// Oben statt „Verbunden“: Empfang dieses Geraets an der Drohne; grün gut, orange schwach, rot sehr schwach oder getrennt
+function signal(s){
+  $('#vb').textContent=s===null?'kein Signal':s?s+' dBm':'Verbunden';
+  $('.titel i').className=s&&s<-75?'rot':s&&s<-67?'orange':'';
+}
 function netz(da){
-  body.classList.toggle('weg',!da);$('#vb').textContent=da?'Verbunden':'Keine Verbindung';
+  body.classList.toggle('weg',!da);if(!da)signal(null);
   if(!da){alle('[data-i]').forEach(e=>e.textContent='–');D=null;S.R.er=S.N.er=null;loslassen();$('#mP').disabled=$('#mF').disabled=$('#start').disabled=true;$('#msg').textContent='';$('#akku').textContent=$('#mot').textContent='–';motorKnoepfe();bild()}
 }
 
@@ -360,13 +365,12 @@ function netz(da){
 function frage(titel,text,ja,gedreht=false){
   return new Promise(ok=>{const d=$('#frage'),j=$('#fja');if(d.open)return ok(false);
     $('#ft').textContent=titel;$('#fx').textContent=text;j.textContent=ja;d.classList.toggle('gedreht',gedreht);
-    j.disabled=gedreht;if(gedreht)setTimeout(()=>j.disabled=false,800);        // zweite Frage: Knoepfe getauscht und kurz gesperrt, damit ein Doppeltipp nicht reicht
+    j.disabled=gedreht;if(gedreht)setTimeout(()=>j.disabled=false,800);        // Knoepfe getauscht und kurz gesperrt, damit ein Doppeltipp nicht reicht
     j.onclick=()=>d.close('ja');$('#fnein').onclick=()=>d.close('nein');d.onclose=()=>ok(d.returnValue==='ja');d.returnValue='';d.showModal()});
 }
 async function flugmodus(){
   if(D&&D.m===1)return;
   if(TOUCH){
-    if(!await frage('Fliegen freischalten?','Am Prüfstand ist das Gas begrenzt, beim Fliegen nicht.','Weiter'))return;
     if(!await frage('Bereit zum Fliegen?','Die Drohne steht frei und eben, mit Platz ringsum, und niemand ist in der Nähe.','Freischalten',true))return;
   }
   sofort('modus 1');
@@ -441,11 +445,12 @@ const kopfhoehe=()=>html.style.setProperty('--kopf',$('header').offsetHeight+'px
 function fenster(id){for(const n of ['einst','debug','info'])$('#'+n).hidden=n!==id||!$('#'+n).hidden;$('#abgenommen').checked=false;motorKnoepfe();if(id){kopfhoehe();loslassen();bild();stoppImFenster()}}
 $('#bSet').onclick=()=>fenster('einst');$('#bDebug').onclick=()=>fenster('debug');
 alle('.schub .zu').forEach(b=>b.onclick=()=>fenster(null));
-/* ---- Diagnose: versteckt, öffnet sich nach fünfmal schnellem Tippen auf Name oder „Verbunden“ */
+/* ---- Diagnose: versteckt, öffnet sich nach fünfmal schnellem Tippen auf Name oder Signal */
 let tipps=0,tippZeit=0,frage0=0;
 const frageDiagnose=()=>{if(!$('#info').hidden&&!document.hidden){frage0=performance.now();sofort('info')}};
 setInterval(frageDiagnose,1000);
-$('.titel').onclick=()=>{const t=performance.now();tipps=t-tippZeit<600?tipps+1:1;tippZeit=t;if(tipps===5){tipps=0;fenster('info');frageDiagnose()}};
+const zeigeDiagnose=()=>{tipps=0;fenster('info');frageDiagnose()};
+$('.titel').onclick=()=>{const t=performance.now();tipps=t-tippZeit<600?tipps+1:1;tippZeit=t;if(tipps===5)zeigeDiagnose()};
 function diagnose(i){
   const s=i.rssi,dauer=x=>x<3600?`${Math.floor(x/60)} min ${x%60} s`:`${Math.floor(x/3600)} h ${Math.floor(x%3600/60)} min`;
   const w={signal:s?`${s} dBm · ${s>=-55?'sehr gut':s>=-67?'gut':s>=-75?'schwach':'sehr schwach'}`:'unbekannt',
@@ -506,7 +511,7 @@ document.oncontextmenu=e=>{if(padOffen())e.preventDefault()};
 /* ---- Zustand der Drohne */
 let altNr=null,altZ=0,meldBis=0,meldText='';
 function status(d){
-  const neu=!D;D=d;netz(true);const flug=d.m===1,an=d.z===1||d.z===2,ruht=d.z===0;
+  const neu=!D;D=d;netz(true);signal(d.rssi||0);const flug=d.m===1,an=d.z===1||d.z===2,ruht=d.z===0;
   document.title=$('#name').textContent=d.name.replaceAll('-',' ');
   body.classList.toggle('flug',flug);
   const pad=MOBIL||flug&&TOUCH;if(pad!==padOffen()){body.classList.toggle('pad',pad);scrollTo(0,0);kopfhoehe()}

@@ -94,14 +94,14 @@ static Bild holeBild() { portENTER_CRITICAL(&sperre); Bild b = bild; portEXIT_CR
 
 // ------------------------------------------------------------------ Webserver (alles in dieser Gruppe laeuft in seiner Aufgabe)
 static httpd_handle_t server;
-struct Kunde { int fd = -1, nr = 0; bool kurven = false; uint32_t gut = 0; };
+struct Kunde { int fd = -1, nr = 0; bool kurven = false; uint32_t gut = 0; int rssi = 0; };
 static Kunde kunden[5]; static int naechsteNr = 1; static std::atomic<int> verbunden{0};
 
 // Arduino 4 (ESP-IDF 6) ruft wsAnfrage beim Verbindungsaufbau nicht mehr auf. Deshalb wird eine neue Verbindung
 // auch beim ersten Datenpaket bzw. beim naechsten Senden angemeldet (die Handy-Seite sendet anfangs nichts).
 static Kunde* anmelden(int fd) {
   for (Kunde& k : kunden) if (k.fd == fd) return &k;
-  for (Kunde& k : kunden) if (k.fd < 0) { k.fd = fd; k.nr = naechsteNr++; k.kurven = false; k.gut = millis(); verbunden++; return &k; }
+  for (Kunde& k : kunden) if (k.fd < 0) { k.fd = fd; k.nr = naechsteNr++; k.kurven = false; k.gut = millis(); k.rssi = 0; verbunden++; return &k; }
   return nullptr;
 }
 static void neueAnmelden() {
@@ -120,6 +120,18 @@ static void schicke(Kunde& k, httpd_ws_type_t art, const void* p, size_t n) {
   }
   if (millis() - k.gut > 3000) { k.gut = millis(); httpd_sess_trigger_close(server, k.fd); }
 }
+// Signalstaerke: steht oben auf jeder Seite und im Diagnose-Menue
+static int signalStaerke(int fd, const wifi_sta_list_t& liste) {      // Empfang dieses Geraets an der Drohne in dBm, 0 = unbekannt
+  sockaddr_storage a; socklen_t n = sizeof a; if (getpeername(fd, (sockaddr*)&a, &n)) return 0;
+  uint32_t ip;
+  if (a.ss_family == AF_INET) ip = ((sockaddr_in*)&a)->sin_addr.s_addr;
+  else memcpy(&ip, ((sockaddr_in6*)&a)->sin6_addr.s6_addr + 12, 4);   // IPv4 in IPv6 verpackt
+  static wifi_sta_mac_ip_list_t ips;
+  if (esp_wifi_ap_get_sta_list_with_ip(&liste, &ips) != ESP_OK) return 0;
+  for (int i = 0; i < ips.num; i++) if (ips.sta[i].ip.addr == ip)
+    for (int j = 0; j < liste.num; j++) if (!memcmp(liste.sta[j].mac, ips.sta[i].mac, 6)) return liste.sta[j].rssi;
+  return 0;
+}
 static std::atomic<bool> sendetGerade{false};
 static void sende(void*) {
   static uint32_t gesendet = 0, statusZeit = 0; static uint16_t alteNr = 0; static bool alterBoden = true; static uint8_t puffer[4 + 10 * sizeof(Probe)]; static char text[900];
@@ -131,27 +143,20 @@ static void sende(void*) {
     for (Kunde& k : kunden) if (k.fd >= 0 && k.kurven) schicke(k, HTTPD_WS_TYPE_BINARY, puffer, 4 + n * sizeof(Probe));
     gesendet += n;
   }
+  static uint32_t signalZeit = 0;
+  if (millis() - signalZeit >= 1000) {                             // einmal pro Sekunde reicht
+    signalZeit = millis(); static wifi_sta_list_t liste;
+    if (esp_wifi_ap_get_sta_list(&liste) == ESP_OK) for (Kunde& k : kunden) if (k.fd >= 0) k.rssi = signalStaerke(k.fd, liste);
+  }
   Bild b = holeBild();
   if (bildDa && (millis() - statusZeit >= 200 || b.meldungNr != alteNr || b.amBoden != alterBoden)) {
     statusZeit = millis(); alteNr = b.meldungNr; alterBoden = b.amBoden;
     for (Kunde& k : kunden) if (k.fd >= 0) {
-      int n = statusText(text, sizeof text, b, titel, k.nr);
+      int n = statusText(text, sizeof text, b, titel, k.nr, k.rssi);
       if (n > 0 && n < (int)sizeof text) schicke(k, HTTPD_WS_TYPE_TEXT, text, n);
     }
   }
   sendetGerade = false;
-}
-// ------------------------------------------------------------------ Diagnose (verstecktes Menue): die Seite fragt jede Sekunde mit "info"
-static int signalStaerke(int fd, const wifi_sta_list_t& liste) {      // Empfang dieses Geraets an der Drohne in dBm, 0 = unbekannt
-  sockaddr_storage a; socklen_t n = sizeof a; if (getpeername(fd, (sockaddr*)&a, &n)) return 0;
-  uint32_t ip;
-  if (a.ss_family == AF_INET) ip = ((sockaddr_in*)&a)->sin_addr.s_addr;
-  else memcpy(&ip, ((sockaddr_in6*)&a)->sin6_addr.s6_addr + 12, 4);   // IPv4 in IPv6 verpackt
-  static wifi_sta_mac_ip_list_t ips;
-  if (esp_wifi_ap_get_sta_list_with_ip(&liste, &ips) != ESP_OK) return 0;
-  for (int i = 0; i < ips.num; i++) if (ips.sta[i].ip.addr == ip)
-    for (int j = 0; j < liste.num; j++) if (!memcmp(liste.sta[j].mac, ips.sta[i].mac, 6)) return liste.sta[j].rssi;
-  return 0;
 }
 static const char* neustartText() {
   switch (neustart) {
@@ -164,6 +169,7 @@ static const char* neustartText() {
     default: return "sonstiger Grund";
   }
 }
+// ------------------------------------------------------------------ Diagnose (verstecktes Menue): die Seite fragt jede Sekunde mit "info"
 static void schickeInfo(Kunde& k) {
   static char z[640]; static wifi_sta_list_t liste; uint8_t mac[6] = {}; esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
   if (esp_wifi_ap_get_sta_list(&liste) != ESP_OK) liste.num = 0;

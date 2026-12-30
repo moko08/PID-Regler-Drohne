@@ -535,7 +535,8 @@ function bild(){
   $('#tastFeld').hidden=!$('#tasten').checked;$('#tasten').disabled=an;
   $('#tz1').textContent=!D?'Keine Verbindung':D.z===2?'Landet':an?'Fliegt':D.h?'Noch nicht bereit':'Bereit';
   $('#tz2').textContent=!D?'':!document.hasFocus()?'Tastatur inaktiv: ins Fenster klicken':an?`Gas ${de(gas()*100,0)} %`:D.h||'Enter oder START';
-  $('#tstart').disabled=!f||!ruht||!!D.h;
+  const ts=$('#tstart');ts.className=an?'stop':'start';ts.textContent=an?'STOPP (Enter / Esc)':'START (Enter)';   // im Flug wird aus START der STOPP-Knopf
+  ts.disabled=!an&&(!f||!ruht||!!D.h);
   tastBild();
 }
 $('#pstart').onclick=()=>{sofort(stickText());sofort('start');if(!APFEL&&MOBIL)voll()};   // erst die Stick-Stellung, damit die Drohne weiss, wer startet
@@ -577,7 +578,7 @@ onkeyup=e=>{gedrueckt.delete(e.code);if(tastatur()&&e.code==='Space')e.preventDe
 onblur=()=>{gedrueckt.clear();bild()};onfocus=()=>bild();                        // ohne Fenster kommt kein Loslassen mehr an
 $('#tast').hidden=!TASTATUR;
 $('#tasten').onchange=e=>{e.target.blur();gedrueckt.clear();loslassen();bild()};
-$('#tstart').onclick=e=>{e.target.blur();tastenStart()};
+$('#tstart').onclick=e=>{e.target.blur();if(!fliegt())return tastenStart();sofort('stopp');gedrueckt.clear();loslassen();bild()};
 
 /* ---- Vollbild: Android auf Knopfdruck, bei Apple nur als Symbol am Home-Bildschirm (dort beendet Wischen nach unten das Vollbild) */
 const istGanz=()=>!!document.fullscreenElement||!!navigator.standalone||matchMedia('(display-mode:standalone)').matches;

@@ -2,9 +2,10 @@
 
 Braucht build123d (pip install build123d). Aufruf: python Motorhalter_Magnet.py
 Masse in mm. z = 0 ist die Unterseite der Platine, der Kabelschlitz zeigt nach +X.
+Die Zungen sind zum Fuss hin dicker. Mit Wandgenerator "classic" slicen.
 Die Gimbal_P2S.3mf enthaelt eine eigene Kopie des Netzes und aendert sich dadurch nicht.
 """
-from math import cos, sin, radians, degrees
+from math import cos, sin, tan, radians, degrees
 from pathlib import Path
 
 from build123d import (Axis, Box, Cone, Cylinder, Polyline, Pos, Rot, Solid, export_step, export_stl,
@@ -15,7 +16,8 @@ LOCH_R = 4.5              # Loch 9,0 mm, Platine 1,6 mm
 # Halter oberhalb der Platinenunterseite
 HALS_R = 4.4              # Zentrierbund im Loch
 NASE_R = 4.75             # Rastnase, 0,25 mm Ueberdeckung je Seite
-Z_RAMPE = 1.45            # Beginn der 45-Grad-Halterampe (zieht den Halter spielfrei an)
+Z_RAMPE = 1.49            # Beginn der Halteschraege (zieht den Halter spielfrei an)
+HALTEWINKEL = 40          # Schraege gegen die Waagrechte; flacher = haelt fester
 TOP_R, OBEN = 4.2, 5.0    # Einfuehrung
 # Motor
 BOHR_R = 3.55             # Bohrung 7,1 mm
@@ -23,8 +25,9 @@ RIPPE_R, RIPPE_SPITZE = 0.35, 3.45     # Quetschrippen, Innenmass 6,9 mm
 RIPPE_Z = (-8.0, 1.0)
 # Federzungen
 ZUNGEN = (60, 180, 300)   # Lage in Grad
-ZUNGE_B, SCHLITZ_B = 3.6, 0.8
-Z_WURZEL = -7.0           # Schlitzgrund
+ZUNGE_B, SCHLITZ_B = 4.6, 0.8
+Z_WURZEL = -7.6           # Schlitzgrund
+ZUNGE_RI = 3.62           # Innenradius der Zunge: 0,78 mm Wand = zwei verschmolzene Bahnen
 
 # Unterteil (unveraendert gegenueber dem alten Halter: Becher, Magnettasche)
 UNTEN = [(0, -16.7), (2.9, -16.7), (3.356, -16.444), (4.6, -14.4), (4.6, -2.9), (6, -1.5), (6, 0)]
@@ -45,10 +48,13 @@ def sektor(mitte, halb, z0, z1):
 
 def motorhalter():
     starr = dreh(UNTEN + [(HALS_R, 0), (HALS_R, 1.7), (TOP_R, 1.9), (TOP_R, OBEN), (BOHR_R + 0.25, OBEN)] + INNEN)
-    zunge = dreh(UNTEN + [(HALS_R, 0), (HALS_R, Z_RAMPE), (NASE_R, Z_RAMPE + NASE_R - HALS_R), (NASE_R, 2.15),
-                          (TOP_R, 3.5), (TOP_R, OBEN), (BOHR_R + 0.25, OBEN)] + INNEN)
-    # 45-Grad-Stuetzkeil am Zungenfuss statt scharfer Ecke
-    frei = dreh([(HALS_R, Z_WURZEL + 0.2), (HALS_R + 0.2, Z_WURZEL), (9, Z_WURZEL), (9, 0.5), (HALS_R, 0.5)])
+    zunge = dreh(UNTEN + [(HALS_R, 0), (HALS_R, Z_RAMPE), (NASE_R, Z_RAMPE + (NASE_R - HALS_R) * tan(radians(HALTEWINKEL))), (NASE_R, 2.15),
+                          (TOP_R, 3.6), (TOP_R, OBEN), (BOHR_R + 0.25, OBEN)] + INNEN)
+    # aussen: ohne Stufe vom Rohr (4,6) auf 4,4 verjuengt, so ist der Fuss 0,98 mm dick
+    frei = dreh([(4.6, Z_WURZEL), (HALS_R, -1.0), (HALS_R, 0.5), (9, 0.5), (9, Z_WURZEL)])
+    # innen: Zunge etwas duenner, oben unter 45 Grad zurueck auf die Bohrung
+    innen_frei = dreh([(0, Z_WURZEL), (BOHR_R, Z_WURZEL), (ZUNGE_RI, Z_WURZEL + 0.6), (ZUNGE_RI, 1.3),
+                       (BOHR_R, 1.3 + ZUNGE_RI - BOHR_R), (0, 1.3 + ZUNGE_RI - BOHR_R)])
     schlitz_winkel = degrees((ZUNGE_B + SCHLITZ_B) / 2 / HALS_R)   # Mitte Zunge -> Mitte Schlitz
 
     teil = starr
@@ -56,6 +62,7 @@ def motorhalter():
         kopf = sektor(a, schlitz_winkel, 1.0, 8.0)          # unter z = 1 sind beide Profile gleich
         teil = (teil - kopf) + (zunge & kopf)
         teil -= frei & sektor(a, schlitz_winkel, -9.0, 1.0)  # Flansch im Zungenbereich weg
+        teil -= innen_frei & sektor(a, schlitz_winkel, -9.0, 3.0)
 
     r = SCHLITZ_B / 2
     for a in ZUNGEN:

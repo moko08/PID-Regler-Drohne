@@ -14,6 +14,8 @@ Die Zahl am Anfang des Dateinamens sagt, wie oft man das Teil braucht. Eingestel
 - 8 Magnete 5 x 2 mm: vor dem Kleben prüfen, dass sich jedes Paar anzieht.
 - Je einen Magnet in jeden Motorhalter kleben, bevor der Motor hineinkommt, und je einen von unten in jeden Becher am Halter.
 - Die Taschen haben 5,4 mm, rundum also 0,2 mm Luft für Druckfehler und Kleber.
+- Zusammenbauen in dieser Reihenfolge: Magnet einkleben, Halter **ohne Motor** von unten in die Platine klicken, die Motorkabel von oben durch den seitlichen Schlitz fädeln und den Motor hineinschieben. Der Motor verriegelt die drei Federzungen. Zum Ausbauen deshalb zuerst den Motor herausziehen.
+- Der Motorhalter ist noch nicht probegedruckt, also zuerst nur einen drucken. Konstruktion: [`Motorhalter_Magnet.py`](../mechanik/Motorhalter_Magnet.py).
 
 ## Platine bestellen
 

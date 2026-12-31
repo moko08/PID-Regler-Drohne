@@ -163,7 +163,7 @@ class Drohne {
   bool sensorOk = false, ruhe = false, landenWegenAkku = false, akkuLandung = false, nullMisst = false, amBoden = true;
   float druck = 1, bodenZeit = 0;
   int nullN = 0; float nullSumme[2] = {0, 0};
-  int ruheN = 0; float rMin[3], rMax[3], rSumme[3];
+  int ruheN = 0; float rMin[3], rMax[3], rSumme[3], rVorher[3] = {1e9f, 1e9f, 1e9f};
   const char* meldung = ""; uint16_t meldungNr = 0, sichernNr = 0, optNr = 0;
 
   static float gueltig(float x, float a, float b, float sonst) { return x >= a && x <= b ? x : sonst; }
@@ -219,13 +219,14 @@ class Drohne {
     stickKunde = kunde; stickZeit = lebt = jetzt;
   }
 
-  void ruheSuchen(const Messung& m) {    // Nullpunkt der Drehraten: eine halbe Sekunde still und Motoren aus
+  void ruheSuchen(const Messung& m) {    // Nullpunkt der Drehraten: zwei Viertelsekunden still und Motoren aus
     if (zustand != AUS) { ruheN = 0; return; }
     const float* g = &m.gx;
     for (int i = 0; i < 3; i++) { if (!ruheN) { rMin[i] = rMax[i] = g[i]; rSumme[i] = 0; } if (g[i] < rMin[i]) rMin[i] = g[i]; if (g[i] > rMax[i]) rMax[i] = g[i]; rSumme[i] += g[i]; }
-    if (++ruheN < 500) return;
-    bool still = true; for (int i = 0; i < 3; i++) if (rMax[i] - rMin[i] > 2 * GRAD || fabsf(rSumme[i] / ruheN) > 25 * GRAD) still = false;
-    if (still) { for (int i = 0; i < 3; i++) versatz[i] = rSumme[i] / ruheN; ruhe = true; }
+    if (++ruheN < 250) return;
+    float neu[3]; bool still = true;                   // manche Sensoren rauschen auf einer Achse um 4 Grad/s: deshalb 6, und zwei Mittelwerte muessen zusammenpassen
+    for (int i = 0; i < 3; i++) { float mittel = rSumme[i] / ruheN; if (rMax[i] - rMin[i] > 6 * GRAD || fabsf(mittel) > 25 * GRAD || fabsf(mittel - rVorher[i]) > GRAD) still = false; neu[i] = (mittel + rVorher[i]) / 2; rVorher[i] = mittel; }
+    if (still) { for (int i = 0; i < 3; i++) versatz[i] = neu[i]; ruhe = true; }
     ruheN = 0;
   }
   void nullpunktMessen() {

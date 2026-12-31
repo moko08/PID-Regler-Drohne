@@ -16,6 +16,9 @@ int main(){
     chip.neu(0x70); chip.spi=true; Sensor r; pruef(r.start()&&!strcmp(r.name,"GY-6500 (SPI)"),"GY-6500 ueber SPI wird erkannt"); printf(", %s",r.name); chip.spi=false;
 #endif
     chip.fehlt=true; Sensor t; pruef(!t.start(),"fehlender Sensor faellt auf"); printf("\n"); chip=Chip(); }
+  { // Ruhe: ein rauschender Sensor wird angenommen, eine bewegte Drohne nicht
+    auto ruhig=[](float zittern,float schwenk){ Drohne d; float aus[4]; Bild b; for(int t=1;t<=3000;t++){ Messung m={}; m.ok=true; m.az=1; m.gx=(-1.2f+(t%2?zittern:-zittern)+schwenk*sinf(t*6.2832f/900))*GRAD; d.takt(m,.001f,t,aus); } d.bild(b); return (bool)b.ruhe; };
+    pruef(ruhig(2.1f,0),"rauschender Sensor gilt als ruhig"); pruef(!ruhig(.2f,20),"bewegte Drohne gilt nicht als ruhig"); pruef(!ruhig(4,0),"sehr starkes Zittern gilt nicht als ruhig"); }
   { // START aus jeder Kipprichtung, auch schraeg zwischen Rollen und Nicken
     int laengste=0; for(int g=0;g<360;g+=15){ Anlage a(K,KI); a.w.u={sin(36*GRAD)*sin(g*GRAD),sin(36*GRAD)*cos(g*GRAD),cos(36*GRAD)}; takt(a); a.lauf(1500); a.sag(1,"start"); int t=0,ok=0; for(;t<4000&&ok<300;t++){ a.lauf(1); ok=a.d.laeuft()&&hypot(a.w.rollen(),a.w.nicken())<2?ok+1:0; }
       pruef(ok==300,"START aus Richtung "+std::to_string(g)); if(t-300>laengste)laengste=t-300; }

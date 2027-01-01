@@ -44,9 +44,9 @@ TP1 TP2;2;Testpunkte;;nicht bestuecken
 ;4;Gummifuss;mindestens 5 mm hoch;unter den Blechfuss kleben
 ;4;Skate-Lager 608 (am besten 608-2RS);8 x 22 x 7 mm;nur fuer den Gimbal: Fett auswaschen, 1 Tropfen Oel
 ;3;Einschmelzgewinde M2;3,2 x 4 mm;fuer den Gimbal (bei der Kugel 4 Stueck)
-;3;Schraube M2 x 8;Kopf hoechstens 4 mm breit;fuer den Gimbal (bei der Kugel 4 Stueck)
+;3;Schraube M2 x 8;Kopf hoechstens 4 mm breit;nur fuer den Gimbal
+;4;Schraube M2 x 4,5;4 bis 6 mm lang, Kopf hoechstens 4,5 mm breit;nur fuer die Kugel: haelt den Sicherungsring
 ;1;Schraube M4 x 10;;nur fuer den Gimbal: haelt das untere Lager auf der Welle
 ;1;Grosse Scheibe M4;12 mm aussen, 1 mm dick;nur fuer den Gimbal: unter die Schraube M4
 ;2;Filament 1,75 mm;20 mm lang;nur fuer den Gimbal: haelt das untere Lager im Topf am Buegel, buendig abschneiden
-;1;Stahlkugel 4 mm;;nur fuer die Kugel (Alternative): wird in den Sechskant der Senkschraube geklebt
-;1;Senkschraube M4 x 20;Innensechskant 2,5 mm, ISO 10642;nur fuer die Kugel: haelt den Stabkopf auf der Welle und traegt die Kugel, kein Torx
+;1;Stahlkugel 4 mm;;nur fuer die Kugel (Alternative): wird in den Stabkopf geklebt

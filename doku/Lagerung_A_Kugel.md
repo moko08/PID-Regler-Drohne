@@ -27,7 +27,7 @@ Die Druckdateien liegen in [`fertigung/3D-Druck/Variante_A_Kugel`](../fertigung/
 
 ## Drucken
 
-Alles liegt schon richtig herum. Keine Stützen, 0,12 mm Schichten, mindestens 4 Wände. Für den Bambu Lab P2S liegt mit `Kugel_P2S.3mf` ein fertiges Projekt im selben Ordner. Platte 1 sind Ring und Stabkopf (26 Minuten, 3 g), Platte 2 ist der Halter (43 Minuten, 8 g).
+Alles liegt schon richtig herum. Keine Stützen, 0,12 mm Schichten, mindestens 4 Wände. Für den Bambu Lab P2S liegt mit `Kugel_P2S.3mf` ein fertiges Projekt im selben Ordner. Platte 1 sind Ring und Stabkopf (26 Minuten, 3 g), Platte 2 ist der Halter (44 Minuten, 8 g).
 
 Den Stabkopf voll drucken (Füllung 100 %) und mit Rand (Brim), er steht auf einer kleinen Fläche. Im Projekt ist das schon eingestellt. Den Rand danach sauber abziehen, sonst geht der Ring nicht darüber.
 
@@ -37,7 +37,7 @@ Die Pfanne muss innen glatt sein. Kleine Fäden vor dem Zusammenbauen entfernen.
 
 ![Teile der Kugel-Lagerung](../bilder/Kugel_Zusammenbau.png)
 
-1. Die 4 Einschmelzgewinde von unten in den Halter einschmelzen, bündig mit der Fläche. Das Loch hat 2,9 mm. Ob das zum eigenen Drucker passt, zeigt das [Probestück vom Gimbal](Lagerung_B_Gimbal.md#einschmelzgewinde-setzen-bevor-die-lager-drankommen).
+1. Die 4 Einschmelzgewinde von unten in den Halter einschmelzen, bündig mit der Fläche. Das Loch hat 3,0 mm und am Rand eine kleine Fase, dort setzt man an. Ob das zum eigenen Drucker passt, zeigt das [Probestück vom Gimbal](Lagerung_B_Gimbal.md#einschmelzgewinde-setzen-bevor-die-lager-drankommen).
 2. Einen kleinen Tropfen Kleber in das kleine Loch oben im Stabkopf geben und die Kugel hineindrücken, bis sie unten ansteht. Oben muss sie sauber bleiben. Trocknen lassen. **Nachmessen:** Von der Unterseite des Stabkopfs bis oben auf die Kugel sind es 22,2 mm (0,2 mm mehr oder weniger ist in Ordnung).
 3. Den Ring von unten über den Stabkopf schieben, die Laschen schauen nach oben. **Das geht nur, solange der Fuß noch nicht dran ist.**
 4. Halter auf die Kugel setzen, Ring dagegen halten und die 4 Schrauben M2 nur leicht hineindrehen, sodass sich der Ring noch verschieben lässt.

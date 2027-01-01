@@ -33,9 +33,9 @@ Alles liegt schon richtig herum. Keine Stützen, 0,12 mm Schichten, mindestens 4
 
 | Gewinde | Loch im Modell | Tiefe | Wo |
 |---|---|---|---|
-| M2, 3,2 x 4 mm | 2,9 mm | 5 mm | 2x Zapfen am Mittelstück, 1x Bolzen |
+| M2, 3,2 x 4 mm | 3,0 mm, am Rand 0,4 mm Fase | 5 mm | 2x Zapfen am Mittelstück, 1x Bolzen |
 
-- Zuerst `1x_Probe_Einschmelzgewinde.stl` drucken. Reihe M2: 2,7 / 2,8 / 2,9 / 3,0 mm. Die Kerben am Rand zählen von 1 bis 4. Das kleinste Loch nehmen, in das der Einsatz ohne Drücken gerade einsinkt. Ist es nicht 2,9, das Maß im Modell ändern. Die Reihe M3 braucht man hier nicht.
+- Zuerst `1x_Probe_Einschmelzgewinde.stl` drucken. Reihe M2: 2,8 / 2,9 / 3,0 / 3,1 mm. Die Kerben am Rand zählen von 1 bis 4. Das kleinste Loch nehmen, in das der Einsatz ohne Drücken gerade einsinkt. Ist es nicht 3,0, das Maß im Modell ändern. Die Reihe M3 braucht man hier nicht.
 - Lötkolben auf etwa 220 °C, langsam und gerade einsinken lassen, bündig enden, abkühlen lassen.
 
 ## Lager vorbereiten, das ist wichtig
